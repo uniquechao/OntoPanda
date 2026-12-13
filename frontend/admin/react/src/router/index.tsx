@@ -12,6 +12,7 @@ import { homeTab } from '@/stores/tabs';
 import Dashboard from '@/pages/ontology/Dashboard';
 import Templates from '@/pages/developer/Templates';
 import Components from '@/pages/developer/Components';
+import BrandKit from '@/pages/developer/BrandKit';
 import Icons from '@/pages/developer/Icons';
 import Login from '@/pages/ontology/Login';
 import Directory from '@/pages/ontology/Directory';
@@ -30,6 +31,7 @@ function BusinessPage({ page, title }: { page: string; title: string }) {
   if (page === 'templates') return <Templates />;
   if (page === 'components') return <Components />;
   if (page === 'markdown') return <Suspense fallback={<BrandLoading />}><Markdown /></Suspense>;
+  if (page === 'brand') return <BrandKit />;
   if (page === 'icons') return <Icons />;
   if (page === 'studio') return <>
     <Modeling token={token} dirty={dirty} setDirty={setDirty} />
@@ -96,7 +98,8 @@ export function AppRouter() {
           entry(['/developer/templates', 'templates', '页面模板', 'lucide:panels-top-left'], platform),
           entry(['/developer/components', 'components', '组件规范', 'lucide:component'], platform),
           entry(['/developer/markdown', 'markdown', 'Markdown 编辑器', 'lucide:file-pen-line'], platform),
-          entry(['/developer/icons', 'icons', '图标与标志', 'lucide:shapes'], platform),
+          entry(['/developer/brand', 'brand', '品牌设计', 'lucide:palette'], platform),
+          entry(['/developer/icons', 'icons', '图标库', 'lucide:shapes'], platform),
         ] },
         { path: '*', meta: { hideInMenu: true, hideInTab: true }, element: <Result status="404" title="页面不存在" /> },
       ] },

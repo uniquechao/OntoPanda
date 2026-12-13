@@ -87,3 +87,8 @@ kubectl -n ontology-agent-dev get endpoints onto-entry
 - 运行编号 `20261213-142050-84f03c`，镜像摘要 `sha256:041746069cf88c96dc6cd86dd66b9f8f6ea6fd0090963921ca51dbdd9c14a8c2`。六个 Job 通过，核对入口端点、候选端点和 Pod 镜像摘要。原部署 `onto-20261213-132007-ebe5ac` 已缩至零。回退时先恢复其副本并检查就绪。
 - Web Job 只读挂载节点 `/usr/share/fonts/opentype/noto` 到 `/fonts`，需提供 `NotoSansCJK-Medium.ttc`。产物包含中文轮廓、透明图、桌面图标、分享封面、加载动画和 ZIP。静态资源路径启用脚本、样式和 SVG 的 gzip。使用说明见[品牌资源与加载动画](../../frontend/admin/react/README.md#品牌资源与加载动画)。
 - 候选检查首屏挂载前的加载图。候选与公网 Chromium 验证深浅版本、PNG/SVG 透明像素、熊猫白脸、链扣镂空、动画及减少动态效果，公网点击下载 ZIP 并核对文件内容。同时回归登录、权限、开发者页面、建模、实例、移动导航和退出。运行目录保存 `acceptance.txt` 和 `evidence/`。
+
+## 2026-12-13 登录页标志与开发者品牌设计
+
+- 运行编号 `20261213-143226-62e634`，镜像摘要 `sha256:2531dac0cd1db84eefeab6ed38e36efcb338ab762f0216534aa2e8fbb2f43271`。六个 Job 均通过，已核对入口、Pod 镜像和运行目录 `acceptance.txt`。原部署 `onto-20261213-142050-84f03c` 已缩至零，回退前先恢复副本并等待就绪。
+- 候选与公网 Chromium 按实际桌面和手机显示尺寸检查登录页透明底、双耳白色边缘和亮蓝耳心、字标与插画间距，以及登录表单可用性。平台管理员进入 `/developer/brand` 检查九款资源、深浅版本与 ZIP 内容，原 `/developer/icons` 继续提供图标检索。截图存于运行目录 `evidence/`。

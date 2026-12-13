@@ -4,10 +4,13 @@ const playwright = require('playwright-core');
 const { BASE_URL, ONTOPANDA_ADMIN_PASSWORD } = process.env;
 
 async function checkBrand(page, workspace) {
-  const gallery = workspace.getByRole('tabpanel', {name:'品牌资源'});
+  const gallery = workspace.getByRole('region', {name:'品牌资源'});
   await gallery.getByText('独立标志', {exact:true}).waitFor();
   await gallery.locator('img').evaluateAll(images => Promise.all(images.map(i => i.decode())));
-  assert.equal(await gallery.locator('img').count(), 7);
+  assert.equal(await gallery.locator('img').count(), 9);
+  assert.equal(await gallery.locator('a[href$="horizontal-login.svg"]').count(), 1);
+  assert.equal(await gallery.locator('a[href$="loading.svg"]').count(), 1);
+  await gallery.getByText('#64EAB8', {exact:true}).waitFor();
   if (BASE_URL.startsWith('http:')) {
     await workspace.screenshot({path:'/evidence/example-brand.png', animations:'disabled'});
   }
@@ -15,11 +18,13 @@ async function checkBrand(page, workspace) {
   await gallery.locator('img[src$="signature-dark.svg"]').waitFor();
   await gallery.locator('img').evaluateAll(images => Promise.all(images.map(i => i.decode())));
   assert.equal(await gallery.locator('a[href$="horizontal-dark.png"]').count(), 1);
+  assert.equal(await gallery.locator('a[href$="wordmark-dark.svg"]').count(), 1);
+  assert.equal(await gallery.locator('img[src$="horizontal-login.svg"]').count(), 1);
   if (BASE_URL.startsWith('http:')) {
     await workspace.screenshot({path:'/evidence/example-night.png', animations:'disabled'});
   }
   await gallery.evaluate(async () => {
-    await Promise.all(['symbol', 'horizontal', 'signature', 'symbol-dark', 'horizontal-dark', 'signature-dark',
+    await Promise.all(['symbol', 'horizontal', 'horizontal-login', 'signature', 'symbol-dark', 'horizontal-dark', 'signature-dark',
       'touch', 'share', 'favicon'].flatMap(name => ['svg', 'png'].map(async extension => {
       const image = new Image();
       image.src = '/assets/brand/' + name + '.' + extension;
@@ -54,7 +59,7 @@ async function checkBrand(page, workspace) {
     assert(bytes.equals(require('node:fs').readFileSync(await file.path())));
   }
   assert.equal(bytes.readUInt32LE(0), 0x04034b50);
-  for (const file of ['signature-dark.png', 'symbol.svg', 'loading.svg', 'favicon.ico']) assert(bytes.includes(file));
+  for (const file of ['signature-dark.png', 'horizontal-login.svg', 'horizontal-login.png', 'symbol.svg', 'loading.svg', 'favicon.ico']) assert(bytes.includes(file));
   const svg = await page.evaluate(async () => (await fetch('/assets/brand/loading.svg')).text());
   const preview = await page.context().browser().newPage();
   await preview.setContent(svg);
@@ -84,7 +89,28 @@ async function checkLoginWorld(page) {
     }));
   };
   await scene('电机供货');
-  await host.locator('img[src$="horizontal-dark.svg"]').evaluate(el => el.decode());
+  const logo = host.locator('img[src$="horizontal-login.svg"]');
+  await logo.evaluate(img => img.decode());
+  const checkLogo = async (minWidth, neighbour) => {
+    const box = await logo.boundingBox();
+    assert(box.width >= minWidth && Math.abs(box.width / 4 - box.height) < 1);
+    assert(box.x + box.width <= (await neighbour.boundingBox()).x);
+    // Sample the rims and inner ears at the actual CSS display size.
+    assert(await logo.evaluate(img => {
+      const surface = document.createElement('canvas');
+      surface.width = img.width;
+      surface.height = img.height;
+      const ctx = surface.getContext('2d');
+      ctx.drawImage(img, 0, 0, img.width, img.height);
+      const sample = (x, y) => ctx.getImageData(Math.floor(x * img.width / 960), Math.floor(y * img.height / 240), 1, 1).data;
+      return sample(0,0)[3] === 0 && [74, 176].every(x => {
+        const [r,g,b,a] = sample(x,46);
+        const rim = sample(x,20);
+        return a > 240 && b > 180 && g > 90 && r < 80 && rim.every(v => v > 150);
+      });
+    }), 'Both login ears need a bright blue center and light rim');
+  };
+  await checkLogo(319, host.locator('.supply-caption'));
   const start = await form.boundingBox();
   await capture('depot');
   await host.evaluate(el => el.scrollTop = (el.scrollHeight - el.clientHeight) / 2);
@@ -101,7 +127,9 @@ async function checkLoginWorld(page) {
   await host.locator('.supply-nav').waitFor({state:'hidden'});
   assert(await page.locator('.login').evaluate(el => el.scrollWidth <= el.clientWidth));
   assert(await form.locator('button[type=submit]').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await checkLogo(217, canvas);
   await capture('mobile');
+  console.log('PASS login logo size, blue ear centers, light rims and spacing on desktop and phone');
   await page.setViewportSize({width:1366,height:848});
   await page.emulateMedia({reducedMotion:'no-preference'});
   console.log('PASS panda mark, three PLM stations, anchored form, reduced motion and mobile login');
@@ -459,9 +487,10 @@ async function check() {
     const download = await saved;
     assert.equal(require('node:fs').readFileSync(await download.path(), 'utf8'), '**复核中**');
     console.log('PASS Markdown split preview, compact note, reading and file content');
-    await sidebar.getByText('图标与标志', {exact:true}).click();
+    await sidebar.getByText('品牌设计', {exact:true}).click();
+    await page.waitForURL('**/developer/brand');
     await checkBrand(page, workspace);
-    await workspace.getByRole('tab', {name:'图标库'}).click();
+    await sidebar.getByText('图标库', {exact:true}).click();
     await workspace.getByPlaceholder('搜索图标名称').fill('lucide:boxes');
     await workspace.getByText('lucide:boxes', {exact:true}).waitFor();
     await workspace.getByText('操作图标').click();

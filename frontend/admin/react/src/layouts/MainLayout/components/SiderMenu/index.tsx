@@ -186,7 +186,7 @@ export const Index = ({
       }} style={{ height: 56, flexShrink: 0, textAlign: 'left', fontSize: 18, fontWeight: 700,
         justifyContent: titleStashed ? 'center' : 'start', paddingInline: titleStashed ? 0 : 20,
         transition: siderPaddingMotion, borderRadius: 0 }}>
-        <BrandMark horizontal={!titleStashed} dark={isDark} size={titleStashed ? 36 : 40} />
+        <BrandMark variant={titleStashed ? 'symbol' : 'horizontal'} dark={isDark} size={titleStashed ? 36 : 40} />
       </Button>
 
       {/* 菜单树形列表 */}

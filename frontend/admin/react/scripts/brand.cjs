@@ -13,7 +13,7 @@ const position = (x, y, scale, body) =>
   `<g transform="translate(${x} ${y}) scale(${scale})">${body}</g>`;
 const outline = `<path fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round"
   d="M197 295H227Q175 233 218 157A56 56 0 1 1 301 88Q353 67 407 88A56 56 0 1 1 488 157Q531 234 480 296H510A72 72 0 0 1 510 440H406Q382 440 362 423Q339 440 307 440H197A72.5 72.5 0 0 1 197 295Z"/>`;
-const mark = inverse => `<g fill="${navy}">${inverse ? outline : ''}${art}</g>`;
+const mark = (inverse, body = art) => `<g fill="${navy}">${inverse ? outline : ''}${body}</g>`;
 
 // Rounded wordmark, including the same arch and bowl in repeated letters.
 const n = '<path d="M0 49V10M0 23C0 2 36 0 36 23V49"/>';
@@ -60,14 +60,23 @@ function save(name, width, height, body, size = width) {
   files[name + '.png'] = png;
   return png;
 }
+function horizontal(name, icon, inverse) {
+  save(name, 960, 240, position(-52, -4, .5, icon) + position(280, 73, 1.18, type(inverse)), 1920);
+}
+
+// Keep the ear rims visible against the deep teal login panel even at phone size.
+// Draw solid disks behind the forehead so the outside remains transparent.
+const loginArt = art.replace(/<circle (cx="\d+" cy="\d+") r="56"\/>/g,
+  '<circle $1 r="70" fill="white"/>$&<circle $1 r="37" fill="#207FE4"/>');
+horizontal('horizontal-login', mark(true, loginArt), true);
+
 for (const inverse of [false, true]) {
   const suffix = inverse ? '-dark' : '';
   const icon = mark(inverse);
   const label = `<svg xmlns="http://www.w3.org/2000/svg" width="558" height="82" viewBox="0 0 558 82">${type(inverse)}</svg>`;
   files['wordmark' + suffix + '.svg'] = Buffer.from(label);
   save('symbol' + suffix, 512, 512, position(-120.5, -8.5, 512 / 480, icon), 1024);
-  save('horizontal' + suffix, 960, 240,
-    position(-52, -4, .5, icon) + position(280, 73, 1.18, type(inverse)), 1920);
+  horizontal('horizontal' + suffix, icon, inverse);
   save('signature' + suffix, 640, 600,
     position(-33, -26, 1, icon) + position(41, 435, 1, type(inverse, true)), 1280);
 }
@@ -97,6 +106,7 @@ save('share', 1200, 630, `<defs><linearGradient id="sky" x2="1" y2="1"><stop sto
 for (const [name, bytes] of Object.entries(files)) writeFileSync(folder + '/' + name, bytes);
 files['README.txt'] = Buffer.from(`OntoPanda · ${motto}
 symbol 独立标志 / horizontal 横版 / signature 竖版含标语 / favicon 浏览器图标
+horizontal-login 登录页横版使用白色耳缘与亮蓝耳心。
 以上资源为透明底。-dark 版本用于深色背景。请等比缩放。
 loading 透明加载动效，支持减少动态效果。
 touch 桌面图标与 share 分享封面自带底色。
