@@ -12,6 +12,8 @@
 
 [系统管理功能设计与验收要求](docs/system-management.md)覆盖用户、组织、角色、菜单和权限。五个管理页面共用列表、编辑抽屉、批量操作和 Excel 导入导出。审计中心按操作人与对象检索变更。
 
+[全局 Copilot 设计提案](docs/copilot.md)说明工作台如何传递当前页面范围、按登录用户权限查数和确认变更，以及如何与[岗位 Agent 和 Octo](docs/agent.md)协作。平台内选用 DeepSeek Harness。[OntoCLI 与外部 Agent 授权设计](docs/ontocli.md)提供设备登录、用户委托、短期令牌和通讯录只读查询。DeepSeek Harness、应用身份和写操作仍在设计阶段。
+
 ## 基础工程
 
 - 后端使用 [Go + Kratos + Ent](backend/go.mod)，采用 PostgreSQL、Redis 和 S3 兼容对象存储。
@@ -28,9 +30,24 @@
 | [backend/core](backend/core/) | 本体图结构校验和路径终点查询，预留运行时 |
 | [backend/domains](backend/domains/) | PLM 工程变更模型和测试，预留企业共享定义 |
 | [backend/application](backend/application/) 和 [backend/adapters](backend/adapters/) | 应用服务及外部系统的职责划分 |
+| [backend/cmd/ontocli](backend/cmd/ontocli/) | 外部 Agent 命令行客户端，默认连接开发站的 HTTPS 接口 |
 | [backend/cmd/scheduler](backend/cmd/scheduler/) | 独立 Agent 调度器设计，尚未启动 |
 | [frontend/admin/react](frontend/admin/react/) | React 19 管理端，界面统一使用 [Ant Design 6 组件](frontend/admin/react/AGENTS.md) |
 | [scripts](scripts/) 和 [deployments](deployments/) | 增量同步、集群验证脚本和开发入口配置 |
+
+### 使用 ontocli
+
+[公网工作台](https://onto.panda.chaoa.xyz/)已开放只读工具网关。使用集群 Go Job 产出的 Linux amd64 命令行程序。交互式终端执行登录，打开工作台顶栏「Agent 授权」，输入本人的设备码并确认。后续命令仅在有效授权内工作。
+
+```sh
+ontocli auth login --device
+ontocli auth whoami --json
+ontocli capabilities --json
+ontocli users list --limit 10 --json
+ontocli auth logout
+```
+
+给外部 Agent 使用时，按[委托指南](docs/ontocli.md)通过宿主签发短期凭据，并用 `ONTO_TOKEN_FILE` 指向单独的子令牌文件。不要向 Agent 提供管理端登录令牌。
 
 ### 启动集群检查
 

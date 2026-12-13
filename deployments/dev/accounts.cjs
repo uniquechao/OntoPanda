@@ -18,6 +18,7 @@ async function request(path, token, payload) {
     headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},
     body:payload?JSON.stringify(payload):undefined,
   });
+  if (!res.headers.get("content-type")?.includes("application/json")) throw Error(path.split("?")[0]+" HTTP "+res.status);
   const data = await res.json();
   if (!res.ok) throw Error(path+' '+res.status+' '+data.reason+(data.reason==='DIRECTORY_CONFLICT'?' '+data.message:''));
   return data;
@@ -95,4 +96,5 @@ async function provision() {
     }
   } finally {await request('logout',admin,{});}
 }
-provision().catch(e=>{console.error(e.message.slice(0,140));process.exitCode=1;});
+module.exports = {login,request};
+if (require.main === module) provision().catch(e=>{console.error(e.message.slice(0,140));process.exitCode=1;});

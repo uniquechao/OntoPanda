@@ -16,6 +16,7 @@ if [ -d /fixture ]; then
     cp application/modeling/schema.sql /fixture/
 fi
 go test ./pkg/passwordcrypto
+go build -trimpath -o /work/ontocli ./cmd/ontocli
 go build -o /work/admin ./app/admin/service/cmd/server
 result=0
 go vet ./... || result=1
@@ -26,6 +27,7 @@ if [ -n "${RELEASE:-}" ]; then
     mkdir -p /output/app/bin /output/etc/ssl/certs /output/tmp /output/usr/share
     chmod 1777 /output/tmp
     cp /work/admin /output/app/bin/server
+    cp /work/ontocli /output/app/bin/ontocli
     cp /etc/ssl/certs/ca-certificates.crt /output/etc/ssl/certs/
     if [ -d /usr/share/zoneinfo ]; then cp -R /usr/share/zoneinfo /output/usr/share/; fi
 fi

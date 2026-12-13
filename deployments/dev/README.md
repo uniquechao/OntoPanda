@@ -104,3 +104,11 @@ kubectl -n ontology-agent-dev get endpoints onto-entry
 - 候选 Chromium 用例在回环测试服务执行组织创建、历史回读、导出当前筛选结果、批量停用和审计中心联查。Markdown 演示使用 [GitHub 的 markdown-toolbar-element](https://github.com/github/markdown-toolbar-element)，加粗、分栏、预览与文件下载进入浏览器回归。
 - 账号 Job `onto-accounts-75f1-20261213-153945-0e795a` 已核对四个开发站账号的本人资料、可见范围与退出操作。[验收账号说明](../../docs/system-management.md)标明角色、分组及交付方式。该 Job 独立于版本发布，由运维在有明确建号要求时执行，普通回归不创建用户。
 - 公网 HTTPS 回归完成，入口与候选服务端点一致。构建、打包、迁移、候选回归、账号和公网回归共七项任务均成功。运行目录的 `acceptance.txt` 保存了镜像摘要与验收结果。
+
+## ontocli 与工具网关公网验收
+
+本轮 `20261213-170415-83cfbc` 生成的镜像为 `sha256:9322737405ecc75461f0ee189ff0358eb4b89ec7ebdb6f3abf534ff218a30dc9`。候选 Pod 两个容器就绪，迁移、Go、React、镜像、四账号权限和候选浏览器共六项 Job 通过。公网入口已切换至本轮版本。第七项 Job `onto-public-20261213-170415-83cfbc` 已通过，包括真实 HTTPS 下的 CLI 授权、查询、拒绝再次委托和撤销验证。旧部署 `onto-20261213-153945-0e795a` 已缩至零副本。如需回退，先将该部署恢复为一个副本并核对就绪状态和端点，再切换入口。
+
+- 运行目录的 `go/app/bin/ontocli` 和 `ontocli.sha256` 为 Linux amd64 程序和校验值。账号和令牌均不随程序分发。见[使用指南](../../docs/ontocli.md)。
+- 候选验证新增 `onto-grants` Job，依赖已有的 `onto-directory-acceptance` Secret 和四个合成账号。任务只针对本轮候选服务执行，读取网页和 Agent 结果并比较编号，结束前撤销授权。验证不创建用户或改变角色。浏览器另外验证设备码、本人确认、撤销和匿名拒绝。
+- 切换前应确认入口仍是预期版本及共享公网发布已获授权。公网验收使用本轮 Linux 可执行文件登录、签发短期子令牌、读取工具和分页、拒绝再次委托、网页撤销并验证父子令牌均失效。失败按原发布流程恢复旧入口。证据保存在运行目录 `acceptance.txt`。

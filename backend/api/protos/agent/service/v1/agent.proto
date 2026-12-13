@@ -1,0 +1,64 @@
+syntax = "proto3";
+package agent.service.v1;
+option go_package = "go-wind-admin/api/gen/go/agent/service/v1;agentpb";
+import "google/api/annotations.proto";
+
+// Only the authenticated workbench can approve device grants.
+service AgentConsentService {
+  rpc Manage (ConsentRequest) returns (ConsentResult) {
+    option (google.api.http) = { post: "/admin/v1/agent-grants" body: "*" };
+  }
+}
+message ConsentRequest {
+  string action = 1; // inspect, approve, reject, list, revoke
+  string code = 2;
+  string grant_id = 3;
+}
+message Grant {
+  string id = 1;
+  string client = 2;
+  string scope = 3;
+  int32 ttl = 4;
+  string expires_at = 5;
+  string last_used = 6;
+  string status = 7;
+  string user_id = 8;
+  string tenant_id = 9;
+}
+message ConsentResult { repeated Grant grants = 1; }
+
+// These routes require dedicated device secrets or opaque agent tokens.
+service AgentGateway {
+  rpc Device(DeviceRequest) returns (Challenge) {
+    option (google.api.http) = { post: "/agent/v1/auth/device" body: "*" };
+  }
+  rpc Exchange(ExchangeRequest) returns (Credential) {
+    option (google.api.http) = { post: "/agent/v1/auth/token" body: "*" };
+  }
+  rpc Delegate(DelegateRequest) returns (Credential) {
+    option (google.api.http) = { post: "/agent/v1/auth/delegate" body: "*" };
+  }
+  rpc Revoke(Empty) returns (Empty) {
+    option (google.api.http) = { post: "/agent/v1/auth/revoke" body: "*" };
+  }
+  rpc Me(Empty) returns (Grant) {
+    option (google.api.http) = { get: "/agent/v1/me" };
+  }
+  rpc Tools(Empty) returns (Catalog) {
+    option (google.api.http) = { get: "/agent/v1/tools" };
+  }
+  rpc Invoke(Query) returns (Page) {
+    option (google.api.http) = { post: "/agent/v1/tools/{name}/invoke" body: "*" };
+  }
+}
+message Empty {}
+message DeviceRequest { string client = 1; string scope = 2; int32 ttl = 3; }
+message Challenge { string device_code = 1; string user_code = 2; int32 expires_in = 3; int32 interval = 4; }
+message ExchangeRequest { string device_code = 1; }
+message DelegateRequest { string scope = 1; int32 ttl = 2; }
+message Credential { string access_token = 1; Grant grant = 2; }
+message Tool { string name = 1; string scope = 2; string description = 3; string input_schema = 4; string output_schema = 5; }
+message Catalog { repeated Tool tools = 1; }
+message Query { string name = 1; string search = 2; int32 limit = 3; string cursor = 4; }
+message User { string id = 1; string name = 2; }
+message Page { repeated User items = 1; string next_cursor = 2; }

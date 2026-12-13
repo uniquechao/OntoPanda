@@ -301,7 +301,7 @@ async function check() {
     console.log('Anonymous', path, r.status);
     assert([401, 403, 404].includes(r.status));
   }
-  for (const path of ['directory/workbook', 'directory/change', 'modeling/draft', 'modeling/publish', 'instances/save', 'instances/connect', 'instances/disconnect']) {
+  for (const path of ['agent-grants', 'directory/workbook', 'directory/change', 'modeling/draft', 'modeling/publish', 'instances/save', 'instances/connect', 'instances/disconnect']) {
     const r = await fetch(BASE_URL + '/admin/v1/' + path, {
       method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}',
     });
@@ -383,6 +383,7 @@ async function check() {
     const labels = page.locator('.tabsbar-container .tabsbar-tab-label');
     await workspace.getByText('对象关系分布', {exact:true}).waitFor();
     assert.deepEqual(await labels.allTextContents(), ['首页']);
+    await require('/checks/check-agent.cjs')(page);
     assert.equal(await page.locator('.ant-tabs-tab-remove').count(), 0);
     await page.locator('.app-sider img[src*="/assets/brand/horizontal"]').evaluate(img => img.decode());
     assert.equal(await page.locator('link[rel=icon]').first().getAttribute('href'), '/assets/brand/favicon.svg');
@@ -649,6 +650,6 @@ async function check() {
   }
 }
 check().catch(err => {
-  console.error(err.name, err.message.split('\n')[0].slice(0,180), err.stack.split('\n').find(s => s.includes('browser.cjs:')));
+  console.error(err.name, err.message.split('\n')[0].slice(0,180), err.stack.split('\n').find(s => s.includes('browser.cjs:') || s.includes('check-agent.cjs:')));
   process.exitCode = 1;
 });

@@ -1,3 +1,4 @@
+import { createAgentConsentServiceClient } from '../../../generated/agent/service/v1';
 import { createDirectoryServiceClient } from '../../../generated/directory/service/v1';
 import { expireSession } from '@/stores/session';
 import { createModelingServiceClient } from '../../../generated/modeling/service/v1';
@@ -53,7 +54,7 @@ export async function request<T>(path: string, token = '', init: RequestInit = {
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(response.status, error?.reason ?? '',
-      ['DIRECTORY_DENIED', 'DIRECTORY_MISSING', 'DIRECTORY_INVALID', 'DIRECTORY_CONFLICT', 'INVALID_MODEL', 'STALE_MODEL', 'STALE_VERSION', 'INSTANCE_CONFLICT', 'VERSION_NOT_FOUND', 'INSTANCE_NOT_FOUND'].includes(error?.reason) ? error.message : undefined);
+      ['DEVICE_INVALID', 'DIRECTORY_DENIED', 'DIRECTORY_MISSING', 'DIRECTORY_INVALID', 'DIRECTORY_CONFLICT', 'INVALID_MODEL', 'STALE_MODEL', 'STALE_VERSION', 'INSTANCE_CONFLICT', 'VERSION_NOT_FOUND', 'INSTANCE_NOT_FOUND'].includes(error?.reason) ? error.message : undefined);
   }
   return response.json();
 }
@@ -81,6 +82,7 @@ export async function signIn(values: Credentials, captchaId: string) {
 }
 
 export const modelingClient = (token: string) => createModelingServiceClient(transport(token));
+export const consentClient = (token: string) => createAgentConsentServiceClient(transport(token));
 export const directoryClient = (token: string) => createDirectoryServiceClient(transport(token));
 
 function transport(token: string): Parameters<typeof createModelingServiceClient>[0] {

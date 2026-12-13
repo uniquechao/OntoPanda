@@ -1,3 +1,4 @@
+import AgentGrants from './components/AgentGrants';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
 import { App, Avatar, Breadcrumb, Button, ConfigProvider, Drawer, Flex, Grid, Layout, Space, Tooltip, Typography } from 'antd';
@@ -71,6 +72,7 @@ export default function MainLayout() {
               {!mobile && <Breadcrumb items={[{ title: 'OntoPanda' }, ...crumbs]} />}
             </Space>
             <Space size={6}>
+              <AgentGrants />
               <Tooltip title="刷新页面"><Button type="text" aria-label="刷新页面" icon={<ReloadOutlined />} onClick={refresh} /></Tooltip>
               <Button type="text" aria-label={dark ? '浅色主题' : '深色主题'} icon={dark ? <SunOutlined /> : <MoonOutlined />}
                 onClick={() => setPreferences({ theme: { mode: dark ? 'light' : 'dark' } })} />

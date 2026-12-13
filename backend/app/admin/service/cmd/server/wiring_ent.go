@@ -6,13 +6,16 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
+	"strings"
 
 	"github.com/go-kratos/kratos/v2"
 	"github.com/tx7do/go-utils/geoip/geolite"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	"github.com/tx7do/go-utils/authorizer"
+	agentpb "go-wind-admin/api/gen/go/agent/service/v1"
 	directorypb "go-wind-admin/api/gen/go/directory/service/v1"
 	modelpb "go-wind-admin/api/gen/go/modeling/service/v1"
 	"go-wind-admin/application/modeling"
@@ -374,6 +377,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		taskService)
 
 	directory := service.DirectoryService{DB: entClient.DB(), Users: userService, Units: orgUnitService, Roles: roleService, Menus: menuService, Permissions: permissionService}
+	gateway := service.AgentGateway{DB: entClient.DB(), Tenants: tenantAccessChecker}
 	modelStore := modeling.Store{DB: entClient.DB()}
 	if os.Getenv("ONTOPANDA_BOOTSTRAP") == "1" {
 		if err = directory.Migrate(ctx.Context()); err != nil {
@@ -383,6 +387,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		if err = modelStore.Migrate(ctx.Context()); err != nil {
 			rollback()
 			return nil, nil, fmt.Errorf("migrate modeling catalog: %w", err)
+		}
+		if err = gateway.Migrate(ctx.Context()); err != nil {
+			rollback()
+			return nil, nil, fmt.Errorf("migrate agent gateway: %w", err)
 		}
 		if err = directory.RegisterAPIs(ctx.Context()); err != nil {
 			rollback()
@@ -434,6 +442,16 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		return nil, nil, err
 	}
 
+	agentpb.RegisterAgentConsentServiceHTTPServer(restServer, gateway)
+	// Opaque Agent tokens never enter the admin JWT middleware or body logger.
+	adminHandler := restServer.Handler
+	restServer.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/agent/v1/") {
+			gateway.ServeHTTP(w, r)
+			return
+		}
+		adminHandler.ServeHTTP(w, r)
+	})
 	directorypb.RegisterDirectoryServiceHTTPServer(restServer, directory)
 	modelpb.RegisterModelingServiceHTTPServer(restServer, service.ModelingService{Store: modelStore})
 

@@ -65,7 +65,7 @@ func NewRestMiddleware(
 	// Keep credential envelopes, uploaded files and personal data out of request argument logs.
 	ms = append(ms, selector.Server(logging.Server(bLogger.AsKratosLogger(ctx.GetLogger()))).
 		Match(func(_ context.Context, op string) bool {
-			return !strings.HasPrefix(op, "/directory.service.v1.") && !strings.HasSuffix(op, "/Login")
+			return !strings.HasPrefix(op, "/directory.service.v1.") && !strings.HasPrefix(op, "/agent.service.v1.") && !strings.HasSuffix(op, "/Login")
 		}).Build())
 
 	// 审计日志异步化（docs/audit-log-producer-design.md）：五个审计回调先经 asynq

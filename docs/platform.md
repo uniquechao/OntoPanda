@@ -3,7 +3,7 @@
 [工程入口](../README.md) · [企业本体中台](enterprise.md) · [Agent 工具](agent.md)
 
 **已确定**　中台使用 PostgreSQL，开发、测试、部署统一使用 Kubernetes，每个 Agent 独立运行。  
-**现状**　主服务源码已采用 GoWind Admin 的 Go 后端。[开发测试命名空间与 HTTPS 入口](../deployments/README.md) 已在单节点集群上创建。独立沙盒仍待配置，DeepSeek Harness 作为首个候选通过统一适配器接入。
+**现状**　主服务源码已采用 GoWind Admin 的 Go 后端。[开发测试命名空间与 HTTPS 入口](../deployments/README.md) 已在单节点集群上创建。已选定 [DeepSeek Harness](copilot.md#8-deepseek-harness-接入决策)，适配器和独立沙盒尚未部署。外部 Agent 通过 [OntoCLI](ontocli.md) 接入同一套工具和权限体系。
 
 ## 1. 运行拓扑
 
@@ -40,7 +40,7 @@ Go 后端计划采用一个模块、两个独立部署的进程。二者共享�
 
 ## 3. Agent Harness 接口
 
-[DeepSeek Harness 官方仓库](https://github.com/deepseek-ai/deepseek-harness) 提示开发者预览期间可能发生不兼容变更。先锁定候选版本，验证无人值守运行、工具限制、流式事件、取消和状态导出能力。以下操作是本项目的适配合同，尚未验证与候选框架的映射。
+[DeepSeek Harness 官方仓库](https://github.com/deepseek-ai/deepseek-harness) 提示开发者预览期间可能发生不兼容变更。先锁定接入版本，验证无人值守运行、工具限制、流式事件、取消和状态导出能力。以下操作是本项目的适配合同，尚未验证与 DeepSeek Harness 的映射。
 
 | 操作 | 中台交付给适配器 | 适配器交回 |
 | --- | --- | --- |

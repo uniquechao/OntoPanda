@@ -26,3 +26,9 @@ cp -R /work/backend/api/protos/directory /work/schema/
 /work/buf generate . --path directory --template /work/backend/api/buf.modeling.gen.yaml
 client=/output/react/directory/service/v1/index.ts
 sed -i '/^\/\* eslint-disable /d; /^\/\/ @ts-nocheck/d; s/return this\._directoryService ??= createDirectoryServiceClient(this\._transport);/this._directoryService ??= createDirectoryServiceClient(this._transport);\n    return this._directoryService;/' "$client"
+
+cp -R /work/backend/api/protos/agent /work/schema/
+/work/buf generate . --path agent --template /work/backend/api/buf.modeling.gen.yaml
+client=/output/react/agent/service/v1/index.ts
+sed -i '/^\/\* eslint-disable /d; /^\/\/ @ts-nocheck/d; s/return this\._agentConsentService ??= createAgentConsentServiceClient(this\._transport);/this._agentConsentService ??= createAgentConsentServiceClient(this._transport);\n    return this._agentConsentService;/; s/return this\._agentGateway ??= createAgentGatewayClient(this\._transport);/this._agentGateway ??= createAgentGatewayClient(this._transport);\n    return this._agentGateway;/' "$client"
+sed -i '/^export type Empty = {$/ { N; s/export type Empty = {\n};/export type Empty = Record<string, never>;/; }; s/Me(_request)/Me()/; s/Tools(_request)/Tools()/' "$client"

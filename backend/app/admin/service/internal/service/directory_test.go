@@ -161,6 +161,7 @@ func TestDirectoryWorkflow(t *testing.T) {
 	uid := user("member.edit", root, all, team)
 	same := user("member.same", root, all)
 	other := user("member.other", child, all)
+	checkAgentGateway(t, db, admin)
 	move := read("users",same)
 	move.Units=[]string{child}
 	change("users","update",move)

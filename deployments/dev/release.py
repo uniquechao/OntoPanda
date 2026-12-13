@@ -122,7 +122,7 @@ def stage():
 
 
 def promote():
-    if not complete("onto-verify-" + RUN):
+    if not complete("onto-verify-" + RUN) or not complete("onto-grants-" + RUN):
         raise SystemExit("Candidate verification required")
     svc = json.loads(kubectl("get", "svc", "onto-entry", "-o", "json"))
     previous = svc["spec"]["selector"]
@@ -161,6 +161,9 @@ def verify(public=False):
     if fonts.is_dir():
         volumes['cjk'] = dict(hostPath=dict(path=str(fonts), type="Directory"))
         runner["volumeMounts"].append(mount("cjk", "/usr/share/fonts/opentype/noto"))
+    if public:
+        volumes['cli'] = dict(hostPath=dict(path=str(OUT / 'go/app/bin'), type="Directory"))
+        runner["volumeMounts"].append(mount("cli", "/cli"))
     containers = [runner]
     if not public:
         evidence = OUT / 'evidence'
@@ -185,6 +188,14 @@ def verify(public=False):
             """], volumeMounts=[mount("fixture", "/fixture"), mount("scratch", "/tmp", True), mount("signal", "/signal")])
         fixture["securityContext"] = dict(SEC, runAsUser=70)
         containers.append(fixture)
+    if not public:
+        grants = container("grants", "docker.1ms.run/library/node:22.16.0-bookworm",
+            command=["node", "/checks/check-grants.cjs"],
+            envFrom=[dict(secretRef=dict(name="onto-directory-acceptance"))],
+            env=[dict(name="BASE_URL", value=url),
+                 dict(name="LOGIN_KEY", valueFrom=dict(configMapKeyRef=dict(name="onto-public", key="login")))],
+            volumeMounts=[mount("checks", "/checks")])
+        run_job("onto-grants", pod([grants], dict(checks=volumes["checks"])))
     job = run_job(name, pod(containers, volumes, initContainers=[setup]))
     (OUT / (name + ".log")).write_bytes(kubectl("logs", "job/" + job, "-c", "verify"))
 
