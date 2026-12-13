@@ -3,6 +3,70 @@ const chromium = require('@sparticuz/chromium');
 const playwright = require('playwright-core');
 const { BASE_URL, ONTOPANDA_ADMIN_PASSWORD } = process.env;
 
+async function checkBrand(page, workspace) {
+  const gallery = workspace.getByRole('tabpanel', {name:'品牌资源'});
+  await gallery.getByText('独立标志', {exact:true}).waitFor();
+  await gallery.locator('img').evaluateAll(images => Promise.all(images.map(i => i.decode())));
+  assert.equal(await gallery.locator('img').count(), 7);
+  if (BASE_URL.startsWith('http:')) {
+    await workspace.screenshot({path:'/evidence/example-brand.png', animations:'disabled'});
+  }
+  await gallery.getByText('深色背景', {exact:true}).click();
+  await gallery.locator('img[src$="signature-dark.svg"]').waitFor();
+  await gallery.locator('img').evaluateAll(images => Promise.all(images.map(i => i.decode())));
+  assert.equal(await gallery.locator('a[href$="horizontal-dark.png"]').count(), 1);
+  if (BASE_URL.startsWith('http:')) {
+    await workspace.screenshot({path:'/evidence/example-night.png', animations:'disabled'});
+  }
+  await gallery.evaluate(async () => {
+    await Promise.all(['symbol', 'horizontal', 'signature', 'symbol-dark', 'horizontal-dark', 'signature-dark',
+      'touch', 'share', 'favicon'].flatMap(name => ['svg', 'png'].map(async extension => {
+      const image = new Image();
+      image.src = '/assets/brand/' + name + '.' + extension;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0, 480, 480);
+      const pixel = (x, y) => ctx.getImageData(x,y,1,1).data;
+      const opaque = ['touch','share'].includes(name);
+      if (pixel(0,0)[3] !== (opaque ? 255 : 0)) throw Error('Background ' + image.src);
+      if (name.startsWith('symbol')) {
+        if (pixel(110,357)[3] !== 0 || !pixel(240,135).every(v => v === 255)) throw Error('Face or link ' + image.src);
+      }
+    })));
+  });
+  const archive = gallery.locator('a[href$=".zip"]');
+  const path = await archive.getAttribute('href');
+  assert.equal(path, '/assets/brand/ontopanda.zip');
+  assert.equal(await archive.getAttribute('download'), 'OntoPanda.zip');
+  // Chromium handles downloads outside the loopback page.route() proxy.
+  // Read the candidate directly and click the actual link on unproxied HTTPS.
+  const response = await page.request.get(BASE_URL + path);
+  assert.equal(response.status(), 200);
+  const bytes = await response.body();
+  if (BASE_URL.startsWith('https:')) {
+    const download = page.waitForEvent('download');
+    await archive.click();
+    const file = await download;
+    assert.equal(file.suggestedFilename(), 'OntoPanda.zip');
+    assert(bytes.equals(require('node:fs').readFileSync(await file.path())));
+  }
+  assert.equal(bytes.readUInt32LE(0), 0x04034b50);
+  for (const file of ['signature-dark.png', 'symbol.svg', 'loading.svg', 'favicon.ico']) assert(bytes.includes(file));
+  const svg = await page.evaluate(async () => (await fetch('/assets/brand/loading.svg')).text());
+  const preview = await page.context().browser().newPage();
+  await preview.setContent(svg);
+  const peek = preview.locator('#panda');
+  await preview.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await peek.evaluate(el => getComputedStyle(el).animationName), 'peek');
+  await preview.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await peek.evaluate(el => getComputedStyle(el).animationName), 'none');
+  await preview.close();
+  console.log('PASS brand gallery, SVG/PNG transparency, ZIP download and reduced-motion loading');
+}
+
 async function checkLoginWorld(page) {
   const host = page.locator('.supply-world');
   const canvas = host.locator('canvas');
@@ -20,7 +84,7 @@ async function checkLoginWorld(page) {
     }));
   };
   await scene('电机供货');
-  assert(await host.locator('img').evaluate(el => el.naturalWidth === 100));
+  await host.locator('img[src$="horizontal-dark.svg"]').evaluate(el => el.decode());
   const start = await form.boundingBox();
   await capture('depot');
   await host.evaluate(el => el.scrollTop = (el.scrollHeight - el.clientHeight) / 2);
@@ -196,9 +260,20 @@ async function check() {
     page.on('framenavigated', frame => {
       if (frame === page.mainFrame()) console.log('Route', new URL(frame.url()).pathname);
     });
-    await page.goto(origin + '/', {waitUntil: 'networkidle'});
+    if (BASE_URL.startsWith('http:')) {
+      // Inspect the real pre-React markup in isolation before normal navigation.
+      const placeholder = route => route.fulfill({contentType:'application/javascript', body:''});
+      await page.route('**/assets/js/*.js', placeholder);
+      await page.goto(origin + '/', {waitUntil:'load'});
+      await page.locator('.app-loading-spinner[src$="loading.svg"]').evaluate(img => img.decode());
+      await page.screenshot({path:'/evidence/example-start.png'});
+      await page.unroute('**/assets/js/*.js', placeholder);
+      console.log('PASS animated preloader before React bootstrap');
+    }
+    await page.goto(origin + '/', {waitUntil:'domcontentloaded', timeout:90000});
     assert(await page.evaluate(() => !!crypto.subtle), 'Web Crypto is not available');
-    await page.waitForURL('**/auth/login**');
+    await page.waitForURL('**/auth/login**', {waitUntil:'commit'});
+    await page.getByLabel('账号', {exact:true}).waitFor();
     console.log('PASS root redirected to login');
     await checkLoginWorld(page);
     await page.getByLabel('账号', {exact:true}).fill('admin');
@@ -217,8 +292,8 @@ async function check() {
     await workspace.getByText('对象关系分布', {exact:true}).waitFor();
     assert.deepEqual(await labels.allTextContents(), ['首页']);
     assert.equal(await page.locator('.ant-tabs-tab-remove').count(), 0);
-    assert(await page.locator('.app-sider img[src="/assets/ontopanda.svg"]').evaluate(img => img.naturalWidth > 0));
-    assert.equal(await page.locator('link[rel=icon]').first().getAttribute('href'), '/assets/ontopanda.svg');
+    await page.locator('.app-sider img[src*="/assets/brand/horizontal"]').evaluate(img => img.decode());
+    assert.equal(await page.locator('link[rel=icon]').first().getAttribute('href'), '/assets/brand/favicon.svg');
     await workspace.getByRole('button', {name:'工程变更单'}).click();
     await workspace.getByText('工程变更单 · 关联明细').waitFor();
     await page.setViewportSize({width:390, height:844});
@@ -385,6 +460,8 @@ async function check() {
     assert.equal(require('node:fs').readFileSync(await download.path(), 'utf8'), '**复核中**');
     console.log('PASS Markdown split preview, compact note, reading and file content');
     await sidebar.getByText('图标与标志', {exact:true}).click();
+    await checkBrand(page, workspace);
+    await workspace.getByRole('tab', {name:'图标库'}).click();
     await workspace.getByPlaceholder('搜索图标名称').fill('lucide:boxes');
     await workspace.getByText('lucide:boxes', {exact:true}).waitFor();
     await workspace.getByText('操作图标').click();

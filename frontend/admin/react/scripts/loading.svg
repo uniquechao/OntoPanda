@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="113 8 480 480" fill="#0A2B50">
+  <title>OntoPanda · 加载中</title>
+  <style>
+    #panda { transform-origin: 353px 298px; animation: peek 2s infinite ease-in-out; }
+    #pulse { transform-origin: 522px 362px; animation: pulse 2s infinite ease-out; }
+    .flow { stroke-dasharray: 17 120; stroke-dashoffset: 17; animation: flow 2s infinite ease-in-out; }
+    @keyframes peek {
+      0%, 82%, 100% { transform: none }
+      14% { transform: translateY(12px) scale(1.02,.96) }
+      37% { transform: translateY(-19px) rotate(-6deg) }
+      60% { transform: translateY(2px) rotate(2deg) }
+    }
+    @keyframes flow {
+      0%, 20% { stroke-dashoffset: 17; opacity: 0 }
+      26% { opacity: 1 }
+      58%, 100% { stroke-dashoffset: -112; opacity: 0 }
+    }
+    @keyframes pulse {
+      0%, 46% { transform: scale(.8); opacity: 0 }
+      50% { opacity: 1 }
+      78%, 100% { transform: scale(1.8); opacity: 0 }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #panda, #pulse, .flow { animation: none }
+      #pulse, .flow { display: none }
+    }
+  </style>
+  <!-- mark -->
+  <g stroke="#fff" fill="none" stroke-width="9" stroke-linecap="round">
+    <path class="flow" d="M429 325C481 325 467 357 522 362"/>
+    <path class="flow" d="M411 362H522"/>
+    <path class="flow" d="M432 402C482 402 473 367 522 362"/>
+  </g>
+  <circle id="pulse" opacity="0" cx="522" cy="362" r="24" fill="none" stroke="#64EAB8" stroke-width="4"/>
+</svg>

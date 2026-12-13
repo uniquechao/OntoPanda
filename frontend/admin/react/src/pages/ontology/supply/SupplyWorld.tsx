@@ -74,7 +74,7 @@ export default function SupplyWorld() {
   return <aside ref={viewport} className="supply-world" aria-label="PLM 供货演练">
     <div className="supply-stage">
       <Flex align="center" justify="space-between">
-        <div className="supply-brand"><BrandMark size={44} />OntoPanda</div>
+        <div className="supply-brand"><BrandMark horizontal dark size={60} /></div>
         <span className="supply-caption">企业本体中台</span>
       </Flex>
       <div className="supply-story" aria-live="polite">

@@ -1,3 +1,4 @@
+import BrandLoading from '@/components/BrandLoading';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Drawer, Flex, Form, Input, List, Modal, Select, Space, Spin, Tag, Typography, message } from 'antd';
 import { HistoryOutlined, PlusOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
@@ -106,7 +107,7 @@ export default function Modeling({ token, dirty, setDirty }: {
       setError('');
     });
   }
-  if (!draft) return busy ? <Spin /> : <Alert type="error" showIcon title={error} />;
+  if (!draft) return busy ? <BrandLoading /> : <Alert type="error" showIcon title={error} />;
   const { id, revision, title, types, links, published, version, history } = draft;
   const readOnly = version > 0;
   function edit(change: Partial<Graph & { title: string }>) {

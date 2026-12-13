@@ -7,7 +7,8 @@ if [ -n "${RELEASE:-}" ]; then
     export npm_config_store_dir=/cache/pnpm
 fi
 node --version
-npm install --prefix /work/tools --no-fund --no-audit --fetch-retries=1 pnpm@11.0.0
+npm install --prefix /work/tools --no-fund --no-audit --fetch-retries=1 pnpm@11.0.0 @resvg/resvg-js@2.6.2 fflate@0.8.2 fontkit@2.0.4
+NODE_PATH=/work/tools/node_modules node scripts/brand.cjs
 export PATH=/work/tools/node_modules/.bin:$PATH
 pnpm --version
 pnpm install --frozen-lockfile --fetch-retries=2 --store-dir "${npm_config_store_dir:-/work/pnpm}"

@@ -111,6 +111,9 @@ def job(kind):
                          {"name": "work", "mountPath": "/work"}],
     }
     volumes = []
+    if kind == "web":
+        volumes.append({"name": "fonts", "hostPath": {"path": "/usr/share/fonts/opentype/noto", "type": "Directory"}})
+        container["volumeMounts"].append({"name": "fonts", "mountPath": "/fonts", "readOnly": True})
     if RELEASE or GENERATE:
         for volume, dest, source in [
             ("artifacts", "/output", OUT + "/" + kind),

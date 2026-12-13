@@ -13,7 +13,15 @@
     />
     <!-- 由 vite 注入 VITE_APP_TITLE 变量，在 .env 文件内配置 -->
     <title>%VITE_APP_TITLE%</title>
-    <link rel="icon" type="image/svg+xml" href="/assets/ontopanda.svg" />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/brand/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/touch.png" />
+    <meta property="og:title" content="OntoPanda · 企业本体中台" />
+    <meta property="og:description" content="多维知识关联与智能连接，知识汇聚。" />
+    <meta property="og:image" content="https://onto.panda.chaoa.xyz/assets/brand/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OntoPanda 熊猫与知识连接标志" />
     <!--
       持久化键命名空间（由 vite 注入 VITE_APP_NAMESPACE，见 .env）：
       admin-react 的 persistKey 与宿主 stores 的 persistKey 都读这个 dataset，
@@ -74,91 +82,33 @@
       root.style.backgroundColor = bg;
     })();
     </script>
-    <!--
-      启动加载页样式：覆盖 React 挂载前的窗口期（bundle 下载/执行 + main.tsx 顶层
-      await + bootstrap() 的 i18n 初始化与会话恢复），否则这段期间页面只有一块纯色。
-      React createRoot 首帧渲染会整体替换 #root 内容，加载节点随之消失，无需手动清理
-      （与 vue-element / vue-vben 的 index.html 静态加载页同一手法）。
-      底色保持透明——html 底色已由上方预绘制脚本按主题铺好；
-      加载条主色与 src/core/preferences/config/default.ts 的 colorPrimary（hsl(212 100% 45%)）一致。
-    -->
+    <link rel="preload" as="image" href="/assets/brand/loading.svg" />
     <style>
       .app-loading {
         position: fixed;
         inset: 0;
-        z-index: 9999;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 24px;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 8px;
+        color: #0a2b50;
+        text-align: center;
+        font: 700 22px system-ui, sans-serif;
       }
-
-      .app-loading-title {
-        color: rgba(255, 255, 255, 0.85);
-        font-size: 20px;
-        font-weight: 600;
-      }
-
-      html[data-theme='light'] .app-loading-title {
-        color: rgba(0, 0, 0, 0.85);
-      }
-
-      .app-loading-spinner {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        height: 40px;
-      }
-
-      .app-loading-bar {
-        width: 4px;
-        height: 24px;
-        background-color: hsl(212 100% 45%);
-        border-radius: 2px;
-        animation: app-loading-bar-ani 1.2s ease-in-out infinite;
-      }
-
-      .app-loading-bar:nth-child(1) {
-        animation-delay: 0s;
-      }
-
-      .app-loading-bar:nth-child(2) {
-        animation-delay: 0.2s;
-      }
-
-      .app-loading-bar:nth-child(3) {
-        animation-delay: 0.4s;
-      }
-
-      @keyframes app-loading-bar-ani {
-        0% {
-          opacity: 0.3;
-          transform: scaleY(0.5);
-        }
-
-        50% {
-          opacity: 1;
-          transform: scaleY(1.2);
-        }
-
-        100% {
-          opacity: 0.3;
-          transform: scaleY(0.5);
-        }
-      }
+      html[data-theme="dark"] .app-loading { color: white; }
+      .app-loading-title img { display: block; width: 156px; height: auto; }
+      html[data-theme="light"] .app-loading-title .dark,
+      html[data-theme="dark"] .app-loading-title .light { display: none; }
     </style>
   </head>
   <body>
     <div id="root">
-      <div class="app-loading" role="status">
-        <div class="app-loading-spinner">
-          <div class="app-loading-bar"></div>
-          <div class="app-loading-bar"></div>
-          <div class="app-loading-bar"></div>
+      <div class="app-loading" role="status" aria-label="正在加载">
+        <img class="app-loading-spinner" width="108" height="108" src="/assets/brand/loading.svg" alt="" />
+        <div class="app-loading-title">
+          <img class="light" src="/assets/brand/wordmark.svg" alt="OntoPanda" />
+          <img class="dark" src="/assets/brand/wordmark-dark.svg" alt="OntoPanda" />
         </div>
-        <div class="app-loading-title">%VITE_APP_TITLE%</div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

@@ -1,6 +1,7 @@
+import BrandLoading from '@/components/BrandLoading';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, RouterProvider, useBlocker, useNavigate, useOutletContext } from 'react-router-dom';
-import { Modal, Result, Spin } from 'antd';
+import { Modal, Result } from 'antd';
 import {
   AccessibleRoutesContext, createAccessibleRouter, useAuthStore, useUserStore, useAccess,
 } from '@go-wind/admin-react';
@@ -28,7 +29,7 @@ function BusinessPage({ page, title }: { page: string; title: string }) {
   const blocker = useBlocker(dirty);
   if (page === 'templates') return <Templates />;
   if (page === 'components') return <Components />;
-  if (page === 'markdown') return <Suspense fallback={<Spin />}><Markdown /></Suspense>;
+  if (page === 'markdown') return <Suspense fallback={<BrandLoading />}><Markdown /></Suspense>;
   if (page === 'icons') return <Icons />;
   if (page === 'studio') return <>
     <Modeling token={token} dirty={dirty} setDirty={setDirty} />
@@ -51,7 +52,7 @@ function Logout() {
       void result.catch(() => undefined);
     }
   }, [token]);
-  return token ? <Spin fullscreen /> : <Navigate to="/auth/login" replace />;
+  return token ? <BrandLoading fullscreen /> : <Navigate to="/auth/login" replace />;
 }
 
 type Bundle = Awaited<ReturnType<typeof createAccessibleRouter>>;
@@ -116,7 +117,7 @@ export function AppRouter() {
   }, [authenticated, directory, platform]);
 
   if (error) return <Result status="error" title="路由初始化失败" />;
-  if (!bundle) return <Spin fullscreen />;
+  if (!bundle) return <BrandLoading fullscreen />;
   return <AccessibleRoutesContext.Provider value={bundle.routes}>
     <RouterProvider router={bundle.router} />
   </AccessibleRoutesContext.Provider>;

@@ -1,19 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="113 8 480 480" fill="#0A2B50">
   <title>OntoPanda</title>
-  <rect width="100" height="100" rx="23" fill="#033B3B"/>
-  <g fill="#06827D">
-    <circle cx="23" cy="27" r="15.5"/>
-    <circle cx="77" cy="27" r="15.5"/>
+  <g id="panda">
+    <circle cx="252" cy="112" r="56"/>
+    <circle cx="455" cy="112" r="56"/>
+    <path d="M229 297C151 216 238 77 353 77S556 217 480 298L353 340Z"/>
+    <path fill="white" d="M248 295C163 232 247 90 353 90S543 231 461 297L410 297Q378 297 354 320Q326 296 298 295Z"/>
+    <ellipse cx="291.5" cy="212" rx="35" ry="50" transform="rotate(37 291.5 212)"/>
+    <ellipse cx="416" cy="212" rx="35" ry="50" transform="rotate(-37 416 212)"/>
+    <circle fill="white" cx="304" cy="206" r="11"/>
+    <circle fill="white" cx="404" cy="206" r="11"/>
+    <path d="M331 247C331 232 378 232 378 247C378 256 361 263 354 263S331 256 331 247Z"/>
+    <path fill="none" stroke="#0A2B50" stroke-width="12" stroke-linecap="round" d="M321 273C329 288 354 286 354 266V258M354 266C354 286 379 288 388 273"/>
   </g>
-  <path d="M50 17C27 17 10 39 10 60C10 78 30 90 50 90S90 78 90 60C90 39 73 17 50 17Z" fill="#FFFCF6"/>
-  <g fill="#052D30">
-    <ellipse cx="31" cy="57" rx="9.6" ry="15.5" transform="rotate(44 31 57)"/>
-    <ellipse cx="69" cy="57" rx="9.6" ry="15.5" transform="rotate(-44 69 57)"/>
-    <path d="M44 68C44 64.5 56 64.5 56 68Q56 70 51 73Q50 73.6 49 73Q44 70 44 68M40 76Q39 73 42 74Q50 81 58 74Q61 73 60 76Q50 86 40 76"/>
-  </g>
-  <g fill="#8DF9D7"><circle cx="35" cy="55" r="2.5"/><circle cx="65" cy="55" r="2.5"/></g>
-  <path d="M38 29 50 40 62 29" stroke="#57DDBC" stroke-width="3" fill="none"/>
-  <g fill="#FFFCF6" stroke="#034846" stroke-width="2.6">
-    <circle cx="38" cy="29" r="3.6"/><circle cx="62" cy="29" r="3.6"/><circle cx="50" cy="40" r="3.6"/>
+  <g id="links">
+    <path fill-rule="evenodd" d="M197 295H297Q329 295 354 318Q376 296 406 296H510A72 72 0 0 1 510 440H406Q382 440 362 423Q339 440 307 440H197A72.5 72.5 0 0 1 197 295ZM203 354H248L258 379H203A12.5 12.5 0 0 1 203 354Z"/>
+    <path fill="#207FE4" d="M197 308H297Q326 308 345 329Q335 343 331 361L321 365Q316 341 294 341H203A25.5 25.5 0 0 0 203 392H296Q314 392 326 372Q357 364 384 363C380 398 347 427 308 427H197A59.5 59.5 0 0 1 197 308Z"/>
+    <g fill="#64EAB8">
+      <path stroke="#64EAB8" stroke-width="6.5" fill="none" d="M429 325C481 325 467 357 522 362H411M432 402C482 402 473 367 522 362"/>
+      <circle cx="429" cy="325" r="12.5"/>
+      <circle cx="411" cy="362" r="12.5"/>
+      <circle cx="432" cy="402" r="12.5"/>
+      <circle cx="522" cy="362" r="23.5"/>
+    </g>
   </g>
 </svg>

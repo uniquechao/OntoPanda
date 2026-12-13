@@ -30,7 +30,14 @@
 
 [登录页](src/pages/ontology/Login.tsx)的左侧演练改编自 [ECN-101](../../../docs/plm/ECN-101.md)。从电机供货、样机与量产证据到风筒装配，三站只读合成资料，不访问企业接口。桌面可滚动或点击导航，手机展示仓库缩略场景。开启减少动态效果时直接切换。右侧始终可登录，不要求看完演练。
 
-[场景实现](src/pages/ontology/supply/)参考 [scroll-world](https://github.com/oso95/scroll-world) 的连续镜头、进度缓动与分段导航，保留 [MIT 许可](src/pages/ontology/supply/scroll-world.LICENSE)。相机在三维坐标系内移动，Canvas 绘制正交投影。未调用第三方视频服务。场景没有运行时媒体下载。品牌标志为熊猫与三节点图形，侧栏、登录页、站点图标和开发者下载共用同一份 SVG。
+[场景实现](src/pages/ontology/supply/)参考 [scroll-world](https://github.com/oso95/scroll-world) 的连续镜头、进度缓动与分段导航，保留 [MIT 许可](src/pages/ontology/supply/scroll-world.LICENSE)。相机在三维坐标系内移动，Canvas 绘制正交投影。未调用第三方视频服务。场景没有运行时媒体下载。品牌图形以熊猫、蓝色链扣和薄荷绿汇聚节点为主体。登录页固定用深底横版，侧栏跟随主题切换，收起时使用独立标志。浏览器使用简化小图标，链接分享与桌面图标使用有底色的专版。
+
+### 品牌资源与加载动画
+
+在「开发者 → 图标与标志 → 品牌资源」切换背景预览，单独下载 SVG、PNG 或取用 [ZIP 包](https://onto.panda.chaoa.xyz/assets/brand/ontopanda.zip)。深色背景版本带白色轮廓及白字。透明处包括熊猫外部与链扣内部，保留白色脸部和眼睛高光。棋盘格仅用于预览。
+
+- [标志母版](public/assets/ontopanda.svg) 中的 `panda` 和 `links` 是[加载动画](scripts/loading.svg)的两个图层。动画周期 2 秒，系统减少动态效果时保持静止。启动时直接显示，React 页面使用 [BrandLoading](src/components/BrandLoading.tsx)，短于 120 毫秒的页面等待不显示动画。
+- [资源生成器](scripts/brand.cjs) 在集群 Web Job 的 `scripts/check-web.sh` 中运行，从只读挂载的 Noto Sans CJK Medium 简体中文字库生成标语轮廓，使用 fontkit 2.0.4、resvg-js 2.6.2 和 fflate 0.8.2 生成 `public/assets/brand/`、`favicon.ico` 和 `logo.png`，随后进入 Vite 构建。修改图形后按[集群开发流程](../../../docs/development.md)重新生成并验收。运行网站无需额外字体或插件。
 
 ## 开发者示例
 
@@ -41,6 +48,6 @@
 | [页面模板](src/pages/developer/Templates.tsx) | 列表、左树右表、主从详情、分步表单及布局规范。前三项共用 [供货清单](src/pages/developer/SupplyList.tsx)，可查询、按日期筛选、翻页、修改和批量删除。勾选跨页保留，改变筛选后清空 |
 | [组件规范](src/pages/developer/Components.tsx) | 表单与按钮、选择与标签、日期与输入、工具栏分页及抽屉、反馈与状态。搜索物料编码后看摘要，增删部门和标签观察同步结果 |
 | [Markdown 编辑器](src/pages/developer/Markdown.tsx) | 短备注用轻量模式，会议纪要、供货复核等长文用分栏模式。用工具栏给选区加格式，预览支持表格和任务清单。忽略 HTML 和外部图片，不打开外链。离开前复制源码或下载 UTF-8 文件 |
-| [图标与标志](src/pages/developer/Icons.tsx) | 检索菜单与按钮图标，复制名称，下载品牌 SVG |
+| [图标与标志](src/pages/developer/Icons.tsx) | 预览与下载品牌图和加载动画，复制品牌色，在图标库检索菜单与按钮图标并复制名称 |
 
 演示用例包括不选物料直接批量删除时的警告、重复物料编码的校验、提交成功反馈、取消或确认删除、无匹配结果、加载失败和重试。模板页的日期范围包含首尾两天。
