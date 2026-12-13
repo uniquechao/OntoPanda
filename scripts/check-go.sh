@@ -10,5 +10,6 @@ go test ./pkg/passwordcrypto
 go build -o /work/admin ./app/admin/service/cmd/server
 result=0
 go vet ./... || result=1
+go test ./pkg/scripting/api -run '^TestEventBusAPI_SubscribeAsync$' -count=100 || result=1
 go test ./... || result=1
 exit "$result"

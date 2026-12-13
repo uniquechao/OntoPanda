@@ -35,28 +35,32 @@ func TestEventBusAPI_NilManager(t *testing.T) {
 	`))
 }
 
-// TestEventBusAPI_SubscribeAsync 异步订阅：publish 后经独立 goroutine 分发，
-// handler 最终被调用（轮询等待，不猜时序）。
-// 注意：异步分发直调 PCall 会与主 goroutine 并发操作同一 LState——这正是
-// P2 修复注入 serialize 的原因，故本测试按生产装配形态带 serialize 注册
-// （serialize==nil 的直调路径由同步用例覆盖；带 -race 复现该风险会直接
-// SIGSEGV，不宜放进常规回归）。
+// TestEventBusAPI_SubscribeAsync 等待 Lua 回调完成，再释放解释器。
 func TestEventBusAPI_SubscribeAsync(t *testing.T) {
 	manager := eventbus.NewManager(bLogger.NopLogger())
 	defer manager.Close()
 
 	L := lua.NewState()
 	logger := bLogger.NewHelper(bLogger.NopLogger())
+	// 计数为零也可能意味着回调还未开始。用同一把锁保护执行和超时清理。
+	var mu sync.Mutex
+	closed := false
+	defer func() {
+		mu.Lock()
+		defer mu.Unlock()
+		closed = true
+		L.Close()
+	}()
 
-	// serialize 语义（生产里是引擎 execMu）：handler 进 LState 前串行。
-	// 事件从 Go 侧发布（订阅脚本先行结束），LState 全程独占使用——
-	// "脚本内 publish + 异步订阅"的并发形态正是生产上 serialize 要挡的竞争，
-	// 在单测里复现它会引入不可收敛的偶发崩溃，不放进常规回归。
-	var inflight atomic.Int32
+	delivered := make(chan string, 1)
 	RegisterEventBus(L, manager, logger, func(fn func()) {
-		inflight.Add(1)
-		defer inflight.Add(-1)
+		mu.Lock()
+		defer mu.Unlock()
+		if closed {
+			return
+		}
 		fn()
+		delivered <- L.GetGlobal("received").String()
 	})
 
 	var count atomic.Int32
@@ -65,24 +69,21 @@ func TestEventBusAPI_SubscribeAsync(t *testing.T) {
 		return nil
 	}))
 
-	// 1) 脚本只订阅（subscribe_async），不发布。
 	require.NoError(t, L.DoString(`
 		local eb = require "kratos_eventbus"
-		eb.subscribe_async("async.test", function(event) end)
+		eb.subscribe_async("async.test", function(event) received = event.data end)
 	`))
-	// 2) Go 侧发布：Lua 异步 handler 与 Go handler 都应被调。
 	require.NoError(t, manager.Publish(context.Background(), "global", eventbus.NewEvent("async.test", "payload")))
 
+	select {
+	case payload := <-delivered:
+		require.Equal(t, "payload", payload)
+	case <-time.After(3 * time.Second):
+		t.Fatal("Lua subscriber did not finish")
+	}
 	require.Eventually(t, func() bool {
 		return count.Load() >= 1
-	}, 3*time.Second, 20*time.Millisecond, "async subscribers should receive the published event")
-
-	// 清理顺序（t.Cleanup LIFO）：先注册关 LState、后注册等在途 handler 清零——
-	// 退出时先等 handler 跑完，再关 LState，否则 L.Close 与仍在跑的 PCall 构成数据竞争。
-	t.Cleanup(L.Close)
-	t.Cleanup(func() {
-		require.Eventually(t, func() bool { return inflight.Load() == 0 }, 3*time.Second, 10*time.Millisecond)
-	})
+	}, 3*time.Second, 20*time.Millisecond, "Go subscriber should receive the published event")
 }
 
 // TestEventBusAPI_SerializedHandler serialize 非 nil：Handle 经串行入口执行 invoke，
