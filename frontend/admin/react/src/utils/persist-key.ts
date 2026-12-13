@@ -24,8 +24,9 @@ export function persistKey(name: string): string {
 
   const key = `${ns}:${name}`;
   if (typeof localStorage !== 'undefined') {
-    if (localStorage.getItem(key) === null && localStorage.getItem(name) !== null) {
-      localStorage.setItem(key, localStorage.getItem(name)!);
+    const legacy = localStorage.getItem(name);
+    if (localStorage.getItem(key) === null && legacy !== null) {
+      localStorage.setItem(key, legacy);
       localStorage.removeItem(name);
     }
   }

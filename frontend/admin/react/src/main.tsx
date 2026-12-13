@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { App as AntdApp } from 'antd';
+import { App as AntdApp, ConfigProvider } from 'antd';
+import zhCN from 'antd/locale/zh_CN';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 
@@ -26,20 +27,23 @@ import './styles/pro-components-dark.css';
 import './styles/semantic-text.css';
 
 import './index.css';
+import './pages/ontology/style.css';
 import App from './app.tsx';
 
 // 执行全局初始化
 bootstrap()
   .then(() => {
-    const root = ReactDOM.createRoot(document.getElementById('root')!);
+    const host = document.getElementById('root');
+    if (!host) throw new Error('Missing application root');
+    const root = ReactDOM.createRoot(host);
 
     root.render(
       <React.StrictMode>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <AntdApp>
-              <App />
-            </AntdApp>
+            <ConfigProvider locale={zhCN}>
+              <AntdApp><App /></AntdApp>
+            </ConfigProvider>
           </ThemeProvider>
 
           <ReactQueryDevtools initialIsOpen={false} />

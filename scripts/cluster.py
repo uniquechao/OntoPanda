@@ -119,12 +119,10 @@ def job(kind):
             container["volumeMounts"].append({"name": volume, "mountPath": dest})
             volumes.append({"name": volume, "hostPath": {"type": "Directory", "path": source}})
         container["env"].append({"name": "RELEASE", "value": RUN})
-        if kind == "go" and PORTAL:
+        if kind == "go" and RELEASE:
             container["volumeMounts"].append({"name": "fixture", "mountPath": "/fixture"})
             volumes.append({"name": "fixture", "hostPath": {"path": OUT + "/fixture", "type": "Directory"}})
         if kind == "web":
-            if PORTAL:
-                container["env"].append({"name": "WEB_TARGET", "value": "portal"})
             container["env"].append({"name": "VITE_PASSWORD_RSA_PUB", "valueFrom": {
                 "configMapKeyRef": {"name": "onto-public", "key": "login"}}})
     pod = {
@@ -184,15 +182,14 @@ def status(run):
 
 
 GENERATE = sys.argv[1:] == ["generate"]
-PORTAL = sys.argv[1:] == ["portal"]
-RELEASE = PORTAL or sys.argv[1:] == ["release"]
+RELEASE = sys.argv[1:] == ["release"]
 
 
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "status":
         return status(sys.argv[2])
     if len(sys.argv) != 1 and not (RELEASE or GENERATE):
-        sys.exit("Usage: python3 scripts/cluster.py [generate | portal | release | status RUN_ID]")
+        sys.exit("Usage: python3 scripts/cluster.py [generate | release | status RUN_ID]")
     os.chdir(Path(__file__).resolve().parents[1])
     print(f"OntoPanda {RUN}", flush=True)
     snapshot()
@@ -215,7 +212,7 @@ def main():
         remote(f"""
             cd {OUT}/src
             python3 deployments/dev/prepare.py
-            echo {"portal" if PORTAL else "admin"} > {OUT}/target
+            echo admin > {OUT}/target
             install -d -o 1000 -g 1000 -m 0755 {OUT}/web {OUT}/go {OUT}/fixture {BASE}/cache/web {BASE}/cache/go
         """)
     jobs = {"apiVersion": "v1", "kind": "List", "items": [job(k) for k in IMAGES]}

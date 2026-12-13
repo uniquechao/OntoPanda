@@ -19,7 +19,7 @@
 
 ## 开发约定
 
-- **前端强制使用 Ant Design 6（`antd@6`）组件。** 新页面、改造页面和共享组件均遵循 [React 实现约束](frontend/admin/react/AGENTS.md)。禁止手写同类控件或混用其他基础 UI 组件库。
+- **正式前端统一使用 GoWind Admin React 完整后台框架和 Ant Design 6（`antd@6`）。** 页面注册到受保护的管理端路由，复用主布局、侧栏、标签页、主题和身份机制。 新页面、改造页面和共享组件均遵循 [React 实现约束](frontend/admin/react/AGENTS.md)。禁止手写同类控件或混用其他基础 UI 组件库。
 - 本工程集群操作使用 `ssh -p 30210 root@222.128.26.227` 及当前环境密钥，核对 `k8s-master` 和内网地址 `192.168.1.39`。开发测试资源显式指定 `-n ontology-agent-dev`。公网入口为 https://onto.panda.chaoa.xyz/ ，维护前先读 [部署与隧道记录](deployments/README.md)。不保存密码、私钥或令牌，不改动无关服务。
 - 以 Protobuf 为接口来源，通过 Buf 生成 Go 和 React 客户端。保留上游模块路径，不手改生成文件。管理服务入口为 `backend/app/admin/service/cmd/server`。
 

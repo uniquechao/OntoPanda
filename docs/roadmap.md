@@ -10,7 +10,8 @@ OntoPanda 已进入初始工程开发阶段。先读 [企业本体中台](enterp
 - [x] 工作台通过候选和公网 Chromium 登录、模型、只读目录、退出及移动端宽度验证。
 - [x] 实现[建模中心](modeling.md)，支持平台模型、对象类型、属性、关系、草稿并发保护、发布与历史查看。
 - [x] 开发[实例中心](instances.md)，支持项目协作模板、动态表单、版本隔离、关系维护与双向一跳查询。
-- [ ] 修复上游管理后台剩余 737 个 ESLint 错误，完成前后端全量检查、镜像发布、部署和验收记录的自动化。
+- [x] 以 [GoWind Admin React](../frontend/admin/react/README.md) 为正式前端，统一管理端的权限路由、侧栏、标签页、偏好设置和移动端导航，使用整包检查及候选、公网浏览器验收。
+- [ ] 按需迁入[上游可选模块](../frontend/upstream/gowind-1.11.0/README.md)，修复对应的类型和 Hooks 问题。原始基线的 737 条错误属于旧源码范围，不能用正式包检查结果代替旧模块验收。
 - [x] 引入 [GoWind Admin 1.11.0 后端与 React 管理端](gowind.md)，保留许可证，启用 Casbin 配置。
 - [x] 创建 `ontology-agent-dev`，在集群验证 Go 和 Node.js 镜像，接通 [HTTPS 开发入口](../deployments/README.md)，保留状态页用于回退。
 - [ ] 在每次调度前核对节点余量。2026-12-13 停止 octo 后 CPU requests 为 19.8/20 核，构建及部署仍需按当时可调度资源安排。

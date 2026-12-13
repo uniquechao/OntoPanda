@@ -4,9 +4,11 @@
 
 **固定顺序**　工作区改代码 → 增量同步至 K8s 主机开发目录 → 在该主机发起集群编译与测试 → 将本轮镜像部署至 K8s → 在集群内执行完整验收 → 记录结果。任何代码或配置修正都重新走这条路径。
 
-## 两个前端入口
+## GoWind Admin React 正式入口
 
-[工作台发布流程](../deployments/dev/README.md)使用 `python3 scripts/cluster.py portal`。它只打包 `frontend/admin/react/portal` 入口，独立执行 `pnpm run lint:portal`、`pnpm run typecheck:portal` 和 `pnpm run build:portal`，随后使用 Chromium 验证服务。完整管理后台仍须执行下方的全量检查，任一失败不得发布。两个入口均要求 Go 后端、其依赖、实际交付的全部前端源码以及对应的浏览器检查通过。变更共享代码时同时核对两个入口的影响。
+使用 `python3 scripts/cluster.py release` 触发[管理后台发布](../deployments/dev/README.md)，构建 `frontend/admin/react` 的根入口。前端 Job 锁定安装依赖，全量执行 `pnpm lint`、`pnpm typecheck`、浏览器脚本语法检查和 `pnpm run build`。后端 Job 运行 Go 全量检查、隔离数据库测试和浏览器测试服务构建。任一失败均阻止打包。上线前必须通过候选浏览器验收，上线后复验真实 HTTPS 域名。
+
+独立 portal 入口已退役。上游未接入的业务源码存放在 `frontend/upstream/gowind-1.11.0/`，不作为可运行应用。接入模块要迁到正式包并执行同一套检查，逐项核对菜单、接口权限和业务操作。
 
 ## 初始工程的检查命令
 

@@ -32,7 +32,7 @@ const buildMap = (glob: Record<string, any>) =>
 
 // 合并核心 + 扩展
 const coreMap = buildMap(allModules);
-coreMap['routes'] = Object.values(routeFiles).reduce<Record<string, any>>(
+coreMap.routes = Object.values(routeFiles).reduce<Record<string, any>>(
     (acc, data) => Object.assign(acc, data?.default ?? data),
     {},
 );

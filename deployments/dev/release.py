@@ -1,4 +1,4 @@
-"""Package, migrate, stage and promote the portal from a single verified cluster run."""
+"""Package, migrate, stage and promote the admin app from a single verified cluster run."""
 import hashlib
 import os
 import re
@@ -66,7 +66,7 @@ def run_job(prefix, spec, **labels):
 
 def package():
     if not all(complete(f"onto-{kind}-{RUN}") for kind in ("go", "web")):
-        raise SystemExit("Go and portal checks must succeed")
+        raise SystemExit("Go and admin checks must succeed")
     REGISTRY.mkdir(exist_ok=True)
     os.chown(REGISTRY, 1000, 1000)
     code = Path("deployments/dev")
@@ -180,8 +180,8 @@ def verify(public=False):
 
 
 if __name__ == "__main__":
-    if BASE != Path("/workspace/ontology-agent-dev") or Path.cwd().name != "src" or (OUT / "target").read_text().strip() != "portal":
-        raise SystemExit("Expected verified portal run")
+    if BASE != Path("/workspace/ontology-agent-dev") or Path.cwd().name != "src" or (OUT / "target").read_text().strip() != "admin":
+        raise SystemExit("Expected verified admin run")
     if kubectl("config", "current-context").strip() != b"kubernetes-admin@kubernetes":
         raise SystemExit("Wrong context")
     if hashlib.sha256((OUT / "manifest.sha256").read_bytes()).hexdigest() != (OUT / "digest").read_text().split()[0]:

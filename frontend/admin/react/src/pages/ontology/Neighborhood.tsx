@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeftOutlined, ArrowRightOutlined, DisconnectOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Empty, Flex, Pagination, Popconfirm, Space, Tag, Tooltip, Typography } from 'antd';
-import type { Connection, Instance } from '../../generated/modeling/service/v1';
+import type { Connection, Instance } from '../../../generated/modeling/service/v1';
 import type { Model } from './api';
 
 function fields(data?: string) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Col, Empty, Flex, Input, Row, Select, Space, Spin, Table, Tag, Typography, message } from 'antd';
 import { EditOutlined, LinkOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import type { Connection, Instance, InstanceView, ModelInfo } from '../../generated/modeling/service/v1';
+import type { Connection, Instance, InstanceView, ModelInfo } from '../../../generated/modeling/service/v1';
 import { ApiError, modelingClient } from './api';
 import type { Model } from './api';
 import InstanceForm from './InstanceForm';

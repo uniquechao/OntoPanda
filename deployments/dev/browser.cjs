@@ -6,7 +6,7 @@ const { BASE_URL, ONTOPANDA_ADMIN_PASSWORD } = process.env;
 async function checkInstances(page, origin) {
   const dialog = page.getByRole('dialog');
   const button = name => page.getByRole('button', {name});
-  const menu = name => page.getByText(name, {exact:true}).first().click();
+  const menu = name => page.locator('.app-sider').getByText(name, {exact:true}).click();
   async function choose(label, option) {
     const input = dialog.getByLabel(label);
     await input.focus();
@@ -65,12 +65,42 @@ async function checkInstances(page, origin) {
   console.log('PASS isolated template publication, instances, false boolean, graph navigation and disconnect');
 }
 
+// Exercise the client-side role boundary without changing shared accounts or issuing real credentials.
+async function checkLimitedRoutes(browser) {
+  const page = await browser.newPage();
+  const calls = [];
+  try {
+    await page.route('http://127.0.0.1/**', async route => {
+      const {pathname: path} = new URL(route.request().url());
+      if (!path.startsWith('/admin/')) {
+        return route.fulfill({response: await route.fetch({url:BASE_URL + path})});
+      }
+      calls.push(path);
+      if (path === '/admin/v1/login') return route.fulfill({json:{access_token:'browser-fixture'}});
+      if (path === '/admin/v1/me') return route.fulfill({json:{id:'9', roles:[], tenantId:'7', username:'visitor'}});
+      return route.fulfill({status:403, json:{reason:'FORBIDDEN'}});
+    });
+    await page.goto('http://127.0.0.1/ontology/studio');
+    await page.getByLabel('账号', {exact:true}).fill('visitor');
+    await page.getByLabel('密码', {exact:true}).fill('fixture');
+    await page.locator('button[type=submit]').click();
+    await page.getByText('没有访问权限', {exact:true}).waitFor();
+    const nav = page.locator('.app-sider');
+    await nav.getByText('本体模型', {exact:true}).waitFor();
+    assert.equal(await nav.getByText(/建模中心|实例中心|系统管理/).count(), 0);
+    assert.deepEqual(calls, ['/admin/v1/login', '/admin/v1/me']);
+    console.log('PASS simulated restricted profile, hidden menus and deep link denied');
+  } finally {
+    await page.close();
+  }
+}
+
 async function check() {
   const resp = await fetch(BASE_URL + '/', {redirect: 'error'});
   assert.equal(resp.status, 200);
   assert.match(await resp.text(), /OntoPanda/);
   for (const path of ['/admin/v1/model', '/admin/v1/users', '/admin/v1/org-units', '/admin/v1/roles',
-    '/admin/v1/me', '/admin/v1/instances?id=plm&version=1', '/admin/v1/modeling', '/admin/v1/modeling/snapshot?id=plm', '/model.json', '/admin/v1/scripts']) {
+    '/admin/v1/me', '/admin/v1/perm-codes', '/admin/v1/menus', '/admin/v1/permissions', '/admin/v1/instances?id=plm&version=1', '/admin/v1/modeling', '/admin/v1/modeling/snapshot?id=plm', '/model.json', '/admin/v1/scripts']) {
     const r = await fetch(BASE_URL + path);
     console.log('Anonymous', path, r.status);
     assert([401, 403, 404].includes(r.status));
@@ -97,7 +127,7 @@ async function check() {
   try {
     const page = await browser.newPage({viewport: {width: 1366, height: 848}});
     page.setDefaultTimeout(30000);
-    page.on('pageerror', err => console.log('Page error', err.name));
+    page.on('pageerror', err => console.log('Page error', err.name, err.stack?.split('\n')[1]?.slice(0,120)));
     page.on('response', r => {
       const path = new URL(r.url()).pathname;
       if (path.startsWith('/admin/')) console.log('Browser', path, r.status());
@@ -121,9 +151,15 @@ async function check() {
         await route.fulfill({response});
       });
     }
-    await page.goto(origin, {waitUntil: 'networkidle'});
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.name));
+    page.on('framenavigated', frame => {
+      if (frame === page.mainFrame()) console.log('Route', new URL(frame.url()).pathname);
+    });
+    await page.goto(origin + '/', {waitUntil: 'networkidle'});
     assert(await page.evaluate(() => !!crypto.subtle), 'Web Crypto is not available');
-    console.log('Login form loaded');
+    await page.waitForURL('**/auth/login**');
+    console.log('PASS root redirected to login');
     await page.getByLabel('账号', {exact:true}).fill('admin');
     await page.getByLabel('密码', {exact:true}).fill(ONTOPANDA_ADMIN_PASSWORD);
     const waitLogin = page.waitForResponse(r => r.url().endsWith('/admin/v1/login'));
@@ -143,16 +179,43 @@ async function check() {
     console.log('PASS PartRevision fields and BOM relation');
     await page.keyboard.press('Escape');
     await details.waitFor({state: 'hidden'});
-    for (const [text, path] of [['用户','users'], ['组织','org-units'], ['角色','roles']]) {
+    const sidebar = page.locator('.app-sider');
+    await sidebar.getByText('建模中心', {exact:true}).waitFor();
+    const action = name => page.getByRole('button', {name, exact:true});
+    await action('折叠侧栏').click();
+    await action('展开侧栏').click();
+    const toggle = page.getByRole('button', {name:/^(深色|浅色)主题$/});
+    const theme = await toggle.getAttribute('aria-label');
+    const bg = () => page.locator('.ant-table').first().evaluate(el => getComputedStyle(el).backgroundColor);
+    const initial = await bg();
+    await toggle.click();
+    await action(theme === '深色主题' ? '浅色主题' : '深色主题').waitFor();
+    await page.waitForFunction(c => getComputedStyle(document.querySelector('.ant-table')).backgroundColor !== c, initial);
+    await toggle.click();
+    await action(theme).waitFor();
+    await action('偏好设置').click();
+    await page.locator('.ant-drawer-content:visible, .ant-drawer-section:visible').first().waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.ant-drawer-content:visible, .ant-drawer-section:visible').first().waitFor({state:'hidden'});
+    await sidebar.getByText('系统管理', {exact:true}).click();
+    console.log('PASS GoWind sidebar, theme and role menu');
+    for (const [text, path] of [['用户','users'], ['组织','org-units'], ['角色','roles'], ['菜单','menus'], ['权限','permissions']]) {
       console.log('Checking', path);
       const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/admin/v1/' + path);
-      await page.getByText(text, {exact: true}).first().click();
+      await sidebar.getByText(text, {exact: true}).first().click();
+      await page.waitForURL('**/system/' + path);
       const res = await loaded;
       assert.equal(res.status(), 200);
       const count = (await res.json()).items?.length ?? 0;
       console.log(path, count, 'rows');
-      if (path !== 'org-units') assert(count > 0);
+      if (['users','roles','permissions'].includes(path)) assert(count > 0);
     }
+    const tabs = page.locator('.tabsbar-container');
+    await tabs.getByText('用户', {exact:true}).click();
+    await page.waitForURL('**/system/users');
+    await page.goBack({waitUntil:'commit'});
+    await page.waitForURL('**/system/permissions');
+    console.log('PASS tab navigation and browser history');
     const authRequest = page.waitForRequest(r => new URL(r.url()).pathname === '/admin/v1/modeling');
     await page.getByText('建模中心', {exact:true}).first().click();
     await page.getByText('PartRevision', {exact: true}).first().waitFor();
@@ -191,6 +254,9 @@ async function check() {
     assert(await page.getByRole('button', {name:'保存草稿'}).isEnabled());
     assert(await page.getByRole('button', {name:'发布版本'}).isDisabled());
     await page.getByText('本体模型', {exact:true}).first().click();
+    await page.getByRole('button', {name:'继续编辑'}).click();
+    await page.getByText('dependsOn', {exact:true}).waitFor();
+    await sidebar.getByText('本体模型', {exact:true}).click();
     await page.getByRole('button', {name:'丢弃修改'}).click();
     await page.getByText('PartRevision', {exact:true}).first().waitFor();
     console.log('PASS studio, unsaved object, field, relation and unsaved-change guard');
@@ -202,16 +268,29 @@ async function check() {
       assert.equal(response.status(), 400);
       assert.equal((await response.json()).reason, 'INVALID_MODEL');
     }
-    await page.getByText('实例中心', {exact:true}).first().click();
+    await sidebar.getByText('实例中心', {exact:true}).click();
     await page.getByText(/^(暂无已发布模型|实例目录)$/).first().waitFor();
     console.log('PASS instance access and invalid write rejection');
     if (BASE_URL.startsWith('http:')) await checkInstances(page, origin);
+    await page.setViewportSize({width:390, height:844});
+    await action('打开导航').click();
+    await page.getByRole('dialog').getByText('本体模型', {exact:true}).click();
+    await page.waitForURL('**/ontology/model');
+    await page.getByRole('dialog').waitFor({state:'hidden'});
+    await page.setViewportSize({width:1366, height:848});
+    console.log('PASS mobile navigation');
     const loggedOut = page.waitForResponse(r => r.url().endsWith('/admin/v1/logout'));
     await page.getByRole('button', {name: /退\s*出/}).click();
     assert.equal((await loggedOut).status(), 200);
     await page.getByText('登录工作台', {exact:true}).waitFor();
     await page.setViewportSize({width:390, height:844});
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await page.goBack({waitUntil:'commit'});
+    await page.waitForURL('**/auth/login**');
+    assert.equal(await page.locator('.app-sider').count(), 0);
+    console.log('PASS logout back navigation denied');
+    assert.deepEqual(errors, []);
+    if (BASE_URL.startsWith('http:')) await checkLimitedRoutes(browser);
     console.log('PASS login, model, directory, logout, mobile width');
   } finally {
     await browser.close();

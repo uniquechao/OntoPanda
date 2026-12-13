@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Drawer, Flex, Form, Input, List, Modal, Select, Space, Spin, Tag, Typography, message } from 'antd';
 import { HistoryOutlined, PlusOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
-import type { ModelInfo, ModelSnapshot, Version } from '../../generated/modeling/service/v1';
+import type { ModelInfo, ModelSnapshot, Version } from '../../../generated/modeling/service/v1';
 import { ApiError, modelingClient } from './api';
 import GraphEditor from './GraphEditor';
 import { editable, keyRules, nameRules, projectTemplate } from './graph';

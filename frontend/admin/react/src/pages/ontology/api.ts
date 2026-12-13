@@ -1,5 +1,6 @@
-import { createModelingServiceClient } from '../../generated/modeling/service/v1';
-import { encryptPasswordEnvelope } from '../../src/utils/crypto';
+import { expireSession } from '@/stores/session';
+import { createModelingServiceClient } from '../../../generated/modeling/service/v1';
+import { encryptPasswordEnvelope } from '@/utils/crypto';
 
 export type RecordData = {
   id: string;
@@ -8,6 +9,11 @@ export type RecordData = {
   realname?: string;
   username?: string;
   status?: string;
+  roles?: string[];
+  tenantId?: string;
+  tenant_id?: string;
+  meta?: { title?: string };
+  path?: string;
 };
 export type Model = {
   version: number;
@@ -42,6 +48,7 @@ export async function request<T>(path: string, token = '', init: RequestInit = {
       ...init.headers,
     },
   });
+  if (response.status === 401 && token) expireSession(token);
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(response.status, error?.reason ?? '',
@@ -65,7 +72,10 @@ export async function signIn(values: Credentials, captchaId: string) {
   });
   const token = result.access_token ?? result.accessToken;
   if (!token) throw new Error('此账号需要额外身份验证');
-  return { token, user: await request<RecordData>('me', token) };
+  const user = await request<RecordData>('me', token);
+  const platform = user.roles?.includes('platform:admin') && Number(user.tenantId ?? user.tenant_id ?? 0) === 0;
+  const { codes } = platform ? await request<{ codes?: string[] }>('perm-codes', token) : { codes: [] };
+  return { token, user, codes: codes ?? [] };
 }
 
 export function modelingClient(token: string) {

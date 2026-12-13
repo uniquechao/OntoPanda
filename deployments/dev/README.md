@@ -1,19 +1,19 @@
-# OntoPanda 工作台发布
+# OntoPanda 管理后台发布
 
 当前开发集群使用单节点 Kubernetes。公网域名指向 `onto-entry` 的固定 ClusterIP。候选服务各自使用独立的 Deployment 和 ClusterIP。切换只更新主 Service 的 selector。
 
 ## 可发布的范围
 
-工作台入口位于 `frontend/admin/react/portal`。它使用 React 19、Ant Design 6、GoWind 登录信封、用户身份和 Casbin 策略。PLM 内置示例取自 `backend/domains/plm/production-change.model.json`，与 Go 核心测试使用相同文件。平台管理员通过[建模中心](../../docs/modeling.md)维护和发布模型。本体模型页只展示最新已发布 PLM，首次发布前展示内置示例。人员、组织与角色由管理 API 提供，第一版每个列表最多取前 100 条。登录态只保存在页面内存，刷新后需要重新登录。
+正式入口位于 `frontend/admin/react/src/main.tsx`。它使用 React 19、Ant Design 6、GoWind 登录信封、用户身份和 Casbin 策略。PLM 内置示例取自 `backend/domains/plm/production-change.model.json`，与 Go 核心测试使用相同文件。平台管理员通过[建模中心](../../docs/modeling.md)维护和发布模型。本体模型页只展示最新已发布 PLM，首次发布前展示内置示例。人员、组织与角色由管理 API 提供，第一版每个列表最多取前 100 条。登录态只保存在页面内存，刷新后需要重新登录。
 
-工作台独立构建，与完整管理后台共享依赖锁和密码信封。工作台发布必须通过独立 ESLint、TypeScript、构建、Go 全量检查和登录验收。完整管理端沿用 `pnpm lint` 的全量检查，尚未清零的上游错误仍会阻止其发布。禁止用工作台镜像或检查记录代替管理后台的结果。
+GoWind Admin React 是唯一前端入口。使用正式包执行整包 ESLint、类型检查和生产构建，后端全量检查通过后才会打包。登录时读取 `me`，平台管理员另取 `perm-codes`。菜单和权限目录只允许 GET。禁止使用原有 portal 快照或上游参考代码作为正式后台的验收结果。
 
 ## 启动一轮
 
 在开发工作区仓库根目录执行以下命令。源文件变更或修正后必须重新同步。
 
 ```bash
-python3 scripts/cluster.py portal
+python3 scripts/cluster.py release
 python3 scripts/cluster.py status RUN_ID
 ```
 
@@ -62,3 +62,10 @@ kubectl -n ontology-agent-dev get endpoints onto-entry
 - 运行编号 `20261213-115016-2b413c`，镜像摘要 `sha256:5bb0bc7165ec4d29c74fd289390cfb85fa6ff03b0e7b73a3578f158f075516a2`。六个 Job 均通过。入口与候选端点、运行镜像摘要已核对。原建模中心部署 `onto-20261213-113311-465efc` 缩至零，回退时先恢复原副本并确认就绪。
 - Go 集成测试检查字段类型、方向约束、并发修订、跨版本隔离、双向查询和解除重连。候选浏览器使用真实候选页面，在检查 Pod 内以独立 PostgreSQL 和测试服务完成模板发布、项目与任务创建、布尔值保存、关联、反向导航和解除。测试二进制仅置于本轮 `fixture/`，不进入服务镜像。临时服务仅绑定 Pod 回环地址，使用测试身份，不接收真实登录令牌。
 - 真实候选服务和公网均核对匿名拒绝、平台管理员登录、实例中心访问和无效请求拒绝。验收后共享库只有初始 PLM 草稿，实例与关系记录均为零。操作步骤见[实例中心指南](../../docs/instances.md)。本轮验收摘要见运行目录 `acceptance.txt`。
+
+## 2026-12-13 GoWind Admin React 正式入口
+
+- 运行编号 `20261213-122210-631042`，镜像摘要 `sha256:5942e9ed2beb1ef2c2781cc38458df22395724dc1c70ab911b7244122d059000`。在 `ontology-agent-dev` 中完成 Go、管理端、打包、迁移、候选及公网六项 Job。核对过 `onto-entry` 实际端点和运行镜像。验收摘要保存在本轮运行目录的 `acceptance.txt`。
+- 正式管理端完成全量 Lint、类型检查和生产构建。用户、组织、角色、菜单和权限目录只读。未接入的上游模块归档于 `frontend/upstream`，不参与当前构建和验收。
+- 候选环境模拟受限身份，验证菜单隐藏和路由直达返回 403 页面。在独立 PostgreSQL 中验证模板发布、实例保存、关联和解除。公网 Chromium 验证真实登录、系统目录、侧栏、主题、页签历史、建模离开保护、实例访问、移动导航及退出后回退保护。验收后共享库仍为 PLM 初始草稿，已发布版本、实例和关系均为零。
+- 原入口部署 `onto-20261213-115016-2b413c` 和上一候选部署 `onto-20261213-121805-f82cdc` 均缩至零。如需回退，先恢复原入口部署副本并确认就绪，再切换入口。

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, DatePicker, Form, Input, InputNumber, Modal, Select, Typography } from 'antd';
 import dayjs from 'dayjs';
-import type { Instance, InstanceView, ModelingService } from '../../generated/modeling/service/v1';
+import type { Instance, InstanceView, ModelingService } from '../../../generated/modeling/service/v1';
 import type { Model } from './api';
 import { ApiError } from './api';
 

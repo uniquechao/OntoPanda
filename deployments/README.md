@@ -2,7 +2,7 @@
 
 每轮开发验证必须遵循[开发测试流程](../docs/development.md)，先同步，后集群编译测试、部署和完整验收。本文的网关排查命令仅用于运维诊断。
 
-2026-12-13 已从集群主机和网关访问 [onto.panda.chaoa.xyz](https://onto.panda.chaoa.xyz/)，HTTP 301 转 HTTPS，证书验证通过，首页 HTTP 200。当前公网根路径直接进入 [OntoPanda 工作台](https://onto.panda.chaoa.xyz/)。入口已开放 GoWind 登录、受保护的 PLM 模型、平台管理员建模与实例中心及只读目录，完整管理后台和 Agent 执行尚未开放。
+2026-12-13 已从集群主机和网关访问 [onto.panda.chaoa.xyz](https://onto.panda.chaoa.xyz/)，HTTP 301 转 HTTPS，证书验证通过，首页 HTTP 200。当前公网根路径直接进入 [OntoPanda GoWind 管理后台](https://onto.panda.chaoa.xyz/)。入口已开放 GoWind 登录、受保护的 PLM 模型、平台管理员建模与实例中心及用户、组织、角色、菜单、权限只读目录。系统管理写操作和 Agent 执行尚未开放。
 
 2026-12-13 发布记录对应提交 `ef91f58` 和运行 `20261213-111028-9fa5c6`。镜像摘要为 `sha256:dcb536d0a544a50fa5e3d9f65eea93c54dbb0d2059b1777fb1e77eb59c1e8403`。Go、工作台、镜像、迁移、候选和公网六个 Job 均通过。公网访问受保护接口时未登录返回 401，登录、资料、模型、用户、角色、组织、退出返回 200。核对数据为 1 个用户、2 个角色，组织目录为空。详见[操作手册](dev/README.md)，验收记录保存于集群主机的 `/workspace/ontology-agent-dev/runs/20261213-111028-9fa5c6/acceptance.txt`。
 

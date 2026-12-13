@@ -1,6 +1,6 @@
-import React from 'react';
+import type React from 'react';
 import { Icon } from '@iconify/react';
-import * as Icons from '@ant-design/icons';
+
 // 本地注册 lucide 集合：iconify 名称离线可渲染，不必等 api.iconify.design 回包
 import '@/components/common/iconifyOffline';
 
@@ -17,12 +17,6 @@ export const getIconFromName = (iconName?: string): React.ReactNode => {
   if (iconName.includes(':')) {
     const [prefix, name] = iconName.split(':');
     return <Icon icon={`${prefix}:${name}`} width="1em" height="1em" />;
-  }
-
-  // 向后兼容：Ant Design 图标
-  const IconComponent = (Icons as any)[iconName];
-  if (IconComponent) {
-    return React.createElement(IconComponent);
   }
 
   return null;

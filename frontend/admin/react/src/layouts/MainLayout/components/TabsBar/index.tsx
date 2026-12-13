@@ -13,11 +13,11 @@ import {
   DownOutlined,
 } from '@ant-design/icons';
 // 最大化/还原与顶栏、ProTable 统一用括号风格图标（FullscreenOutlined 是四角箭头，不统一）
-import { MaximizeBracketsIcon, MinimizeBracketsIcon } from '../HeaderContent';
+import { FullscreenOutlined as MaximizeBracketsIcon, FullscreenExitOutlined as MinimizeBracketsIcon } from '@ant-design/icons';
 import { usePreferencesStore } from '@go-wind/admin-react';
 import { useTabsStore } from '@/stores/tabs';
 import { useI18n } from '@go-wind/admin-react';
-import { usePageRefreshStore } from '@/stores/pageRefresh';
+
 import { getIconFromName } from '../../utils/iconResolver';
 import './tabsbar.css';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,7 @@ interface TabItem {
  * TabsBar 组件 - 多标签页导航栏
  * 支持 4 种风格：brisk | card | chrome | plain
  */
-export const Index = () => {
+export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const matches = useMatches();
@@ -72,16 +72,11 @@ export const Index = () => {
       } else if (title.startsWith('routes.')) {
         const keyName = title.substring(7);
         return tRoutes(keyName, { defaultValue: title });
-      } else {
-        // 否则直接翻译
-        return tRoutes(title, { defaultValue: title });
       }
+      return tRoutes(title, { defaultValue: title });
     },
     [tRoutes],
   );
-
-  // 页面刷新
-  const triggerPageRefresh = usePageRefreshStore((state) => state.triggerRefresh);
 
   // 全屏状态管理
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -149,7 +144,8 @@ export const Index = () => {
 
   // 当前标签
   const currentTab = useMemo(() => {
-    const lastMatch = matches.at(-1) as any;
+    type Meta = { title?: string; icon?: string; hideInTab?: boolean };
+    const lastMatch = matches.at(-1) as { handle?: Meta; data?: Meta } | undefined;
     const rawTitle = lastMatch?.handle?.title || lastMatch?.data?.title || t('unknownPage');
 
     // 翻译标题
@@ -217,7 +213,7 @@ export const Index = () => {
       ),
       closable: tab.closable,
     }));
-  }, [tabs, tabbarConfig.showIcon, i18n.language, translateTitle]);
+  }, [tabs, tabbarConfig.showIcon]);
 
   // 处理标签切换
   const handleTabChange = useCallback(
@@ -481,13 +477,12 @@ export const Index = () => {
   ]);
 
   // 自定义渲染 TabBar，添加右键菜单和拖拽功能
-  const renderTabBar: TabsProps['renderTabBar'] = useCallback(
-    (props: any, DefaultTabBar: React.ComponentType<any>) => {
+  const renderTabBar = useCallback<NonNullable<TabsProps['renderTabBar']>>(
+    (props, DefaultTabBar) => {
       // 如果启用了拖拽，添加拖拽相关的事件处理
       if (tabbarConfig.draggable) {
         return (
-          <DefaultTabBar
-            {...props}
+          <div style={{ flex: 1, minWidth: 0 }}
             onDragStart={(e: React.DragEvent) => {
               const target = e.target as HTMLElement;
               const tabElement = target.closest('.ant-tabs-tab');
@@ -542,7 +537,7 @@ export const Index = () => {
                 el.classList.remove('drag-over');
               });
             }}
-          />
+          ><DefaultTabBar {...props} /></div>
         );
       }
 

@@ -11,14 +11,6 @@ npm install --prefix /work/tools --no-fund --no-audit --fetch-retries=1 pnpm@11.
 export PATH=/work/tools/node_modules/.bin:$PATH
 pnpm --version
 pnpm install --frozen-lockfile --fetch-retries=2 --store-dir "${npm_config_store_dir:-/work/pnpm}"
-if [ "${WEB_TARGET:-admin}" = portal ]; then
-    : "${VITE_PASSWORD_RSA_PUB:?missing public key}"
-    pnpm run lint:portal
-    pnpm run typecheck:portal
-    pnpm run build:portal
-    cp -R portal/dist /output/web
-    exit 0
-fi
 # Keep each check visible and return failure if any check fails.
 result=0
 check() {
