@@ -2,7 +2,6 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
 import { App, Avatar, Breadcrumb, Button, ConfigProvider, Drawer, Flex, Grid, Layout, Space, Tooltip, Typography } from 'antd';
 import { LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MoonOutlined, ReloadOutlined, SettingOutlined, SunOutlined } from '@ant-design/icons';
-import { PageContainer } from '@ant-design/pro-components';
 import {
   AccessibleRoutesContext, PreferencesPanel, useAccess, usePreferencesStore, useThemeConfig, useUserStore,
 } from '@go-wind/admin-react';
@@ -83,10 +82,8 @@ export default function MainLayout() {
           </Flex>
         </Layout.Header>
         <TabsBar refresh={refresh} />
-        <Layout.Content style={{ overflow: 'auto', padding: mobile ? 12 : 24 }} key={location.pathname + ':' + refreshTrigger}>
-          <PageContainer title={title} breadcrumbRender={false} ghost>
-            <Outlet context={{ dirty, setDirty }} />
-          </PageContainer>
+        <Layout.Content aria-label={title} style={{ overflow: 'auto', padding: mobile ? 8 : 12 }} key={location.pathname + ':' + refreshTrigger}>
+          <Outlet context={{ dirty, setDirty }} />
         </Layout.Content>
         {preferences.footer.enable && <AppFooter />}
       </Layout>

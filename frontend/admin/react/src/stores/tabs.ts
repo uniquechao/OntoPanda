@@ -13,6 +13,10 @@ export interface TabItem {
   pinned?: boolean;
 }
 
+export const homeTab: TabItem = {
+  key: '/home', path: '/home', title: '首页', icon: 'lucide:house', closable: false, pinned: true,
+};
+
 interface TabsState {
   // 所有标签页列表
   tabs: TabItem[];
@@ -54,7 +58,7 @@ interface TabsState {
 export const useTabsStore = create<TabsState>()(
   persist(
     (set, get) => ({
-      tabs: [],
+      tabs: [homeTab],
       
       addTab: (tab) => {
         set((state) => {
@@ -69,7 +73,7 @@ export const useTabsStore = create<TabsState>()(
               ...state.tabs,
               {
                 ...tab,
-                closable: tab.closable !== false && tab.path !== '/',
+                closable: tab.closable !== false && tab.path !== homeTab.path,
               },
             ],
           };
@@ -148,7 +152,7 @@ export const useTabsStore = create<TabsState>()(
       togglePinTab: (key) => {
         set((state) => ({
           tabs: state.tabs.map((tab) =>
-            tab.key === key ? { ...tab, pinned: !tab.pinned } : tab
+            tab.key === key && tab.closable ? { ...tab, pinned: !tab.pinned } : tab
           ),
         }));
       },
@@ -160,6 +164,7 @@ export const useTabsStore = create<TabsState>()(
       },
       
       reorderTabs: (fromIndex, toIndex) => {
+        if (fromIndex <= 0 || toIndex <= 0) return;
         set((state) => {
           const newTabs = [...state.tabs];
           const [removed] = newTabs.splice(fromIndex, 1);
@@ -186,6 +191,8 @@ export const useTabsStore = create<TabsState>()(
     }),
     {
       name: persistKey('app-tabs'),
+      version: 1,
+      migrate: () => ({ tabs: [homeTab] }),
       // 只有当 preferences.tabbar.persist 为 true 时才持久化
       // 这里我们先存储，在组件层根据配置决定是否使用
       partialize: (state) => ({ tabs: state.tabs }),

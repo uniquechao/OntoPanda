@@ -7,6 +7,11 @@ import {
 import type { AppRouteObject } from '@go-wind/admin-react';
 import { AuthGuard } from './guards';
 import MainLayout from '@/layouts/MainLayout';
+import { homeTab } from '@/stores/tabs';
+import Dashboard from '@/pages/ontology/Dashboard';
+import Templates from '@/pages/developer/Templates';
+import Components from '@/pages/developer/Components';
+import Icons from '@/pages/developer/Icons';
 import Login from '@/pages/ontology/Login';
 import Directory from '@/pages/ontology/Directory';
 import Instances from '@/pages/ontology/Instances';
@@ -19,6 +24,9 @@ function BusinessPage({ page, title }: { page: string; title: string }) {
   const navigate = useNavigate();
   const { dirty, setDirty } = useOutletContext<{ dirty: boolean; setDirty: (value: boolean) => void }>();
   const blocker = useBlocker(dirty);
+  if (page === 'templates') return <Templates />;
+  if (page === 'components') return <Components />;
+  if (page === 'icons') return <Icons />;
   if (page === 'studio') return <>
     <Modeling token={token} dirty={dirty} setDirty={setDirty} />
     <Modal open={blocker.state === 'blocked'} title="丢弃未保存的修改？" okText="丢弃修改" cancelText="继续编辑"
@@ -46,7 +54,7 @@ function Logout() {
 type Bundle = Awaited<ReturnType<typeof createAccessibleRouter>>;
 function entry([path, name, title, icon]: [string, string, string, string], allowed: boolean): AppRouteObject {
   return {
-    path, name, meta: { title, icon, hideInMenu: !allowed },
+    path, name, meta: { title, icon, hideInMenu: !allowed, hideInTab: !allowed },
     element: allowed ? <BusinessPage key={name} page={name} title={title} /> : <Result status="403" title="没有访问权限" />,
   };
 }
@@ -65,24 +73,32 @@ export function AppRouter() {
       { path: '/auth/login', meta: { hideInMenu: true }, element: authenticated ? <Navigate to="/" replace /> : <Login /> },
       { path: '/auth/logout', meta: { hideInMenu: true }, element: <Logout /> },
       { path: '/', name: 'root', element: <AuthGuard><MainLayout /></AuthGuard>, children: [
-        { index: true, meta: { hideInMenu: true }, element: <Navigate to="/ontology/model" replace /> },
+        { index: true, meta: { hideInMenu: true, hideInTab: true }, element: <Navigate to={homeTab.path} replace /> },
+        { path: homeTab.path, name: 'home', meta: { title: homeTab.title, icon: homeTab.icon },
+          element: <Dashboard platform={platform} /> },
         entry(['/ontology/model', 'model', '本体模型', 'lucide:boxes'], authenticated),
         entry(['/ontology/studio', 'studio', '建模中心', 'lucide:workflow'], platform),
         entry(['/ontology/instances', 'instances', '实例中心', 'lucide:network'], platform),
         { name: 'system', path: '/system', meta: { title: '系统管理', icon: 'lucide:settings', hideInMenu: !directory }, children: [
-          { index: true, meta: { hideInMenu: true }, element: <Navigate to="/system/users" replace /> },
+          { index: true, meta: { hideInMenu: true, hideInTab: true }, element: <Navigate to="/system/users" replace /> },
           entry(['/system/users', 'users', '用户', 'lucide:users'], directory),
           entry(['/system/org-units', 'org-units', '组织', 'lucide:building-2'], directory),
           entry(['/system/roles', 'roles', '角色', 'lucide:shield'], directory),
           entry(['/system/menus', 'menus', '菜单', 'lucide:list-tree'], platform),
           entry(['/system/permissions', 'permissions', '权限', 'lucide:key-round'], platform),
         ] },
+        { name: 'developer', path: '/developer', meta: { title: '开发者', icon: 'lucide:code-xml', hideInMenu: !platform }, children: [
+          { index: true, meta: { hideInMenu: true, hideInTab: true }, element: <Navigate to="/developer/templates" replace /> },
+          entry(['/developer/templates', 'templates', '页面模板', 'lucide:panels-top-left'], platform),
+          entry(['/developer/components', 'components', '组件规范', 'lucide:component'], platform),
+          entry(['/developer/icons', 'icons', '图标与标志', 'lucide:shapes'], platform),
+        ] },
         { path: '*', meta: { hideInMenu: true, hideInTab: true }, element: <Result status="404" title="页面不存在" /> },
       ] },
     ];
     let active = true;
     let mounted: Bundle | undefined;
-    createAccessibleRouter('frontend', { routes, defaultHomePath: '/ontology/model' }).then(next => {
+    createAccessibleRouter('frontend', { routes, defaultHomePath: homeTab.path }).then(next => {
       if (!active) return next.router.dispose();
       mounted = next;
       apply(next);

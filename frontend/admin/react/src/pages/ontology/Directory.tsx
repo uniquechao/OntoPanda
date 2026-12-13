@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Drawer, Input, List, Space, Table, Tag, Typography } from 'antd';
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { Alert, Button, Drawer, List, Space, Table, Tag, Typography } from 'antd';
+import ListPanel from '@/components/ListPanel';
 import { ApiError, modelingClient, request } from './api';
 import type { Model, RecordData } from './api';
 
@@ -40,13 +40,9 @@ export default function Directory({ page, title, token }: { page: string; title:
   const rows = result.rows?.filter(r => [r.name, r.username, r.realname, r.id, r.code, r.path, r.meta?.title].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const links = Object.entries(model?.links ?? {}).filter(([, l]) => l.from === selected || l.to === selected);
   return <>
-      <Card title={model ? <Space wrap>{model.title ?? 'PLM 工程变更'}<Tag color="cyan">版本 {model.version}</Tag><Tag>{model.status === 'published' ? '已发布' : '内置示例'}</Tag></Space> : title}>
-        <Space wrap style={{ marginBottom: 20 }}>
-          <Input prefix={<SearchOutlined />} placeholder="搜索名称或标识" allowClear value={query} onChange={e => setQuery(e.target.value)} />
-          <Button icon={<ReloadOutlined />} onClick={refresh}>刷新</Button>
-        </Space>
+      <ListPanel query={query} onQuery={setQuery} refresh={refresh} title={model ? <Space wrap>{model.title ?? 'PLM 工程变更'}<Tag color="cyan">版本 {model.version}</Tag><Tag>{model.status === 'published' ? '已发布' : '内置示例'}</Tag></Space> : page === 'model' ? undefined : title}>
         {result.message ? <Alert type="error" title={result.message} /> :
-          <Table<RecordData> rowKey="id" loading={!result.rows} dataSource={rows} pagination={{ pageSize: 10, hideOnSinglePage: true }} scroll={{ x: 540 }}
+          <Table<RecordData> size="small" rowKey="id" loading={!result.rows} dataSource={rows} pagination={{ pageSize: 10, hideOnSinglePage: true }} scroll={{ x: 540 }}
             columns={model ? [
               { title: '对象类型', dataIndex: 'name', render: (name, row) => <Button type="link" onClick={() => setSelected(row.id)}>{name}</Button> },
               { title: '标识', dataIndex: 'id' },
@@ -57,7 +53,7 @@ export default function Directory({ page, title, token }: { page: string; title:
               { title: '账号或编码', render: (_, row) => row.username ?? row.code ?? row.path ?? '—' },
               { title: '状态', dataIndex: 'status', render: status => <Tag>{status ?? '—'}</Tag> },
             ]} />}
-      </Card>
+      </ListPanel>
       <Drawer title={model?.types[selected]?.name} open={Boolean(selected)} onClose={() => setSelected('')}>
         <Typography.Title level={5}>属性</Typography.Title>
         <List dataSource={Object.entries(model?.types[selected]?.fields ?? {})} renderItem={([k,v]) =>

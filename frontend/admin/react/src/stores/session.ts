@@ -1,5 +1,5 @@
 import { queryClient, useAuthStore, useUserStore } from '@go-wind/admin-react';
-import { useTabsStore } from './tabs';
+import { homeTab, useTabsStore } from './tabs';
 import type { signIn } from '@/pages/ontology/api';
 
 export function startSession({ token, user, codes }: Awaited<ReturnType<typeof signIn>>) {
@@ -12,7 +12,7 @@ export function startSession({ token, user, codes }: Awaited<ReturnType<typeof s
   current.setUserInfo(profile);
   current.setUserRoles(profile.roles);
   current.setAccessCodes(codes);
-  useTabsStore.setState({ tabs: [] });
+  useTabsStore.setState({ tabs: [homeTab] });
   useAuthStore.setState({ accessToken: token, userInfo: profile });
 }
 
@@ -20,6 +20,6 @@ export function expireSession(token: string) {
   if (useAuthStore.getState().accessToken !== token) return;
   useAuthStore.getState().$reset();
   useUserStore.getState().$reset();
-  useTabsStore.setState({ tabs: [] });
+  useTabsStore.setState({ tabs: [homeTab] });
   queryClient.clear();
 }

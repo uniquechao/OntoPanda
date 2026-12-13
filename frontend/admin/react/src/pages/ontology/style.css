@@ -3,8 +3,6 @@ body { font-family: Inter,"PingFang SC","Microsoft YaHei",sans-serif; color: #17
 .login { display: grid; grid-template-columns: 50% 50%; height:100dvh; overflow:auto; }
 .login aside { background: radial-gradient(ellipse at 65% 42%,#15554e,transparent 65%),#092f30; color: white; padding: 6vh 6vw; display:flex; flex-direction:column; justify-content:space-between; }
 .brand { display:flex; align-items:center; gap:12px; font-weight:700; font-size:24px; letter-spacing:-.6px; }
-.brand .anticon { font-size:30px; }
-.login .brand .anticon { color:#9ce8d2; }
 .cover svg { width:100%; max-height:42vh; }
 .cover h1 { font-size:clamp(30px,3vw,54px); letter-spacing:.06em; margin:4vh 0 12px; }
 .cover p { color:#c3e8dd; line-height:1.8; }
@@ -26,3 +24,15 @@ body { font-family: Inter,"PingFang SC","Microsoft YaHei",sans-serif; color: #17
 .neighbors .focus-node { position:absolute; top:50%; transform:translateY(-50%); width:105px; padding:10px; text-align:center; white-space:normal; overflow-wrap:anywhere; max-height:90px; overflow:auto; }
 .neighbor { position:absolute; left:164px; right:0; height:90px; }
 .neighbor .ant-tag { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.model-banner {
+  color: #c3e8dd;
+  padding: 20px 28px;
+  background: radial-gradient(ellipse at 80% 48%, #15554e, transparent 68%), #092f30;
+}
+.model-banner h1 { margin: 0; font-size: 24px; color: #fff; overflow-wrap: anywhere; }
+.model-banner > svg { width: 40%; height: 132px; }
+@media (max-width: 767px) {
+  .model-banner { padding: 16px; }
+  .model-banner > svg { display: none; }
+  .model-banner h1 { font-size: 21px; }
+}

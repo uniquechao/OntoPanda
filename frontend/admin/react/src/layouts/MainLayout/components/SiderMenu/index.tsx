@@ -9,7 +9,7 @@ import ControlPanel from './ControlPanel';
 import './SiderMenu.style.less';
 
 import type { MenuDataItem } from '@ant-design/pro-components';
-import { ClusterOutlined } from '@ant-design/icons';
+import BrandMark from '@/components/BrandMark';
 
 interface SiderMenuProps {
   onNavigate: () => void;
@@ -180,13 +180,13 @@ export const Index = ({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {/* Logo 区域：与顶栏等高 50px 对齐，底部发丝线与顶栏底线贯通 */}
+      {/* Logo 区域：与顶栏等高 56px 对齐，底部发丝线与顶栏底线贯通 */}
       <Button type="text" aria-label="OntoPanda 首页" onClick={() => {
-        navigate('/');
+        navigate('/home');
         onNavigate();
       }} style={{ height: 56, flexShrink: 0, textAlign: 'left', fontSize: 18, fontWeight: 700,
         justifyContent: titleStashed ? 'center' : 'start', paddingInline: titleStashed ? 0 : 20,
-        transition: siderPaddingMotion, borderRadius: 0 }} icon={<ClusterOutlined />}>
+        transition: siderPaddingMotion, borderRadius: 0 }} icon={<BrandMark />}>
         {!titleStashed && <span style={{ transition: siderFadeMotion }}>OntoPanda</span>}
       </Button>
 

@@ -15,7 +15,7 @@ import {
 // 最大化/还原与顶栏、ProTable 统一用括号风格图标（FullscreenOutlined 是四角箭头，不统一）
 import { FullscreenOutlined as MaximizeBracketsIcon, FullscreenExitOutlined as MinimizeBracketsIcon } from '@ant-design/icons';
 import { usePreferencesStore } from '@go-wind/admin-react';
-import { useTabsStore } from '@/stores/tabs';
+import { homeTab, useTabsStore } from '@/stores/tabs';
 import { useI18n } from '@go-wind/admin-react';
 
 import { getIconFromName } from '../../utils/iconResolver';
@@ -142,40 +142,17 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
     }
   }, [tabbarConfig.styleType]);
 
-  // 当前标签
-  const currentTab = useMemo(() => {
-    type Meta = { title?: string; icon?: string; hideInTab?: boolean };
-    const lastMatch = matches.at(-1) as { handle?: Meta; data?: Meta } | undefined;
-    const rawTitle = lastMatch?.handle?.title || lastMatch?.data?.title || t('unknownPage');
-
-    // 翻译标题
-    const title = translateTitle(rawTitle);
-
-    // 从 handle 中获取图标字符串（已经通过 transformMetaToHandle 转换）
-    const icon = lastMatch?.handle?.icon || lastMatch?.data?.icon;
-
-    // 获取 hideInTab 配置
-    const hideInTab = lastMatch?.handle?.hideInTab || lastMatch?.data?.hideInTab || false;
-
-    return {
-      key: location.pathname,
-      path: location.pathname,
-      title,
-      titleKey: rawTitle, // 保存原始的 i18n key
-      icon, // 保持为字符串，后续通过 getIconFromName 转换
-      closable: location.pathname !== '/',
-      hideInTab, // 传递 hideInTab 配置
-    };
-  }, [location.pathname, matches, translateTitle, t]);
-
-  // 自动添加当前标签（检查 hideInTab）
+  // 只登记真正的内容路由。根路径和菜单分组的索引仅负责跳转。
   useEffect(() => {
-    // 如果路由配置了 hideInTab，则不添加到标签页
-    if (currentTab.hideInTab) {
-      return;
-    }
-    addTab(currentTab);
-  }, [currentTab, addTab]);
+    const last = matches.at(-1);
+    type Meta = { title?: string; icon?: string; hideInTab?: boolean };
+    const handle = last?.handle as Meta | undefined;
+    const data = last?.data as Meta | undefined;
+    const titleKey = handle?.title || data?.title;
+    const path = location.pathname;
+    if (!titleKey?.trim() || path === '/' || handle?.hideInTab || data?.hideInTab) return;
+    addTab({ key: path, path, titleKey, title: translateTitle(titleKey), icon: handle?.icon || data?.icon });
+  }, [location.pathname, matches, translateTitle, addTab]);
 
   // 当语言切换时，更新所有 tab 的标题
   useEffect(() => {
@@ -190,8 +167,6 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
       const stored = localStorage.getItem(persistKey('app-tabs'));
       if (stored) {
         localStorage.removeItem(persistKey('app-tabs'));
-        // 重新初始化 store
-        useTabsStore.setState({ tabs: [] });
       }
     }
   }, [tabbarConfig.persist]);
@@ -239,7 +214,7 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
           navigate(tabs[1].key);
         } else {
           // 跳转到首页
-          navigate('/');
+          navigate(homeTab.path);
         }
       }
     },
@@ -251,7 +226,7 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
     const currentTabData = tabs.find((tab) => tab.key === contextMenuTabKey);
     if (!currentTabData) return [];
 
-    const isHome = contextMenuTabKey === '/';
+    const isHome = contextMenuTabKey === homeTab.path;
     const isPinned = currentTabData.pinned;
     const currentIndex = tabs.findIndex((tab) => tab.key === contextMenuTabKey);
 
@@ -265,6 +240,7 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
       },
       {
         key: 'pin',
+        disabled: !currentTabData.closable,
         label: isPinned ? t('tabs.unpin') : t('tabs.pin'),
         icon: isPinned ? <PushpinFilled /> : <PushpinOutlined />,
         onClick: () => togglePinTab(contextMenuTabKey),
@@ -341,7 +317,7 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
           icon: <CloseOutlined />,
           onClick: () => {
             closeAllTabs();
-            navigate('/');
+            navigate(homeTab.path);
           },
         },
       );
@@ -383,6 +359,7 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
       // 2. 固定/取消固定
       {
         key: 'pin',
+        disabled: !currentTabData.closable,
         label: isPinned ? t('tabs.unpin') : t('tabs.pin'),
         icon: isPinned ? <PushpinFilled /> : <PushpinOutlined />,
         onClick: () => togglePinTab(location.pathname),
@@ -455,7 +432,7 @@ export const Index = ({ refresh: triggerPageRefresh }: { refresh: () => void }) 
         icon: <CloseOutlined />,
         onClick: () => {
           closeAllTabs();
-          navigate('/');
+          navigate(homeTab.path);
         },
       },
     ];
