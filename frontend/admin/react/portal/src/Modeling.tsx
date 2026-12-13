@@ -4,7 +4,7 @@ import { HistoryOutlined, PlusOutlined, ReloadOutlined, SaveOutlined } from '@an
 import type { ModelInfo, ModelSnapshot, Version } from '../../generated/modeling/service/v1';
 import { ApiError, modelingClient } from './api';
 import GraphEditor from './GraphEditor';
-import { editable, keyRules, nameRules } from './graph';
+import { editable, keyRules, nameRules, projectTemplate } from './graph';
 import type { Graph } from './graph';
 
 type Draft = Graph & {
@@ -98,10 +98,10 @@ export default function Modeling({ token, dirty, setDirty }: {
     open(undefined);
     guard(() => void run(() => client.ReadModel({ id, version }), version));
   }
-  function create(values: { id: string; title: string }) {
+  function create({ id, title, template }: { id: string; title: string; template?: string }) {
     open(undefined);
     guard(() => {
-      setDraft({ ...values, types: [], links: [], revision: 0, published: 0, pending: false, version: 0, history: [] });
+      setDraft({ id, title, ...(template === 'project' ? projectTemplate : { types: [], links: [] }), revision: 0, published: 0, pending: false, version: 0, history: [] });
       setDirty(true);
       setError('');
     });
@@ -147,7 +147,10 @@ export default function Modeling({ token, dirty, setDirty }: {
       <GraphEditor key={id + ':' + revision + ':' + version} graph={{ types, links }} readOnly={readOnly} update={edit} />
     </Card>
     {panel === 'create' && <Modal open title="新建模型" onCancel={() => open(undefined)} okText="开始建模" okButtonProps={{ form: 'new-model', htmlType: 'submit' }}>
-      <Form id="new-model" layout="vertical" onFinish={create}>
+      <Form id="new-model" layout="vertical" initialValues={{ template: 'blank' }} onFinish={create}>
+        <Form.Item name="template" label="起始模板">
+          <Select options={[{ value: 'blank', label: '空白模型' }, { value: 'project', label: '项目协作 · 项目、任务、会议、产品资料' }]} />
+        </Form.Item>
         <Form.Item name="title" label="模型名称" rules={nameRules}><Input maxLength={80} /></Form.Item>
         <Form.Item name="id" label="模型标识" extra="保存后不可更改" rules={[...keyRules, {
           validator: async (_, value) => {

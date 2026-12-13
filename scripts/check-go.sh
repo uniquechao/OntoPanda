@@ -11,6 +11,10 @@ go version
 go test -v ./core/... ./domains/...
 ONTO_TEST_PG=1 go test -count=1 -v ./application/modeling
 ONTO_TEST_PG=1 go test -count=1 -v ./app/admin/service/internal/service -run "^TestModel(EditorScope|HTTPWorkflow)$"
+if [ -d /fixture ]; then
+    go test -c -o /fixture/instance.test ./app/admin/service/internal/service
+    cp application/modeling/schema.sql /fixture/
+fi
 go test ./pkg/passwordcrypto
 go build -o /work/admin ./app/admin/service/cmd/server
 result=0

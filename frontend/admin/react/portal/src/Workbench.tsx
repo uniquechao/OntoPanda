@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Drawer, Form, Input, List, Menu, Modal, Space, Table, Tag, Typography } from 'antd';
-import { ApartmentOutlined, AppstoreOutlined, ClusterOutlined, LogoutOutlined, ReloadOutlined, SafetyCertificateOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
+import { NodeIndexOutlined, ApartmentOutlined, AppstoreOutlined, ClusterOutlined, LogoutOutlined, ReloadOutlined, SafetyCertificateOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
+import Instances from './Instances';
 import Modeling from './Modeling';
 import { ApiError, modelingClient, request, signIn } from './api';
 import type { Credentials, Model, RecordData } from './api';
@@ -75,6 +76,7 @@ function Login({ onLogin }: { onLogin: (s: Session) => void }) {
 const pages = [
   { key: 'model', label: '本体模型', icon: <AppstoreOutlined /> },
   { key: 'studio', label: '建模中心', icon: <ClusterOutlined /> },
+  { key: 'instances', label: '实例中心', icon: <NodeIndexOutlined /> },
   { key: 'users', label: '用户', icon: <TeamOutlined /> },
   { key: 'org-units', label: '组织', icon: <ApartmentOutlined /> },
   { key: 'roles', label: '角色', icon: <SafetyCertificateOutlined /> },
@@ -101,7 +103,7 @@ function Workspace({ session, exit }: { session: Session; exit: () => void }) {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (page === 'studio') return;
+      if (page === 'studio' || page === 'instances') return;
       if (page === 'model') {
         const snapshot = await modelingClient(session.token).Current({});
         const model = JSON.parse(snapshot.document ?? '') as Model;
@@ -146,6 +148,7 @@ function Workspace({ session, exit }: { session: Session; exit: () => void }) {
     <main>
       <Typography.Title level={2}>{title}</Typography.Title>
       {page === 'studio' ? <Modeling token={session.token} dirty={dirty} setDirty={setDirty} /> :
+        page === 'instances' ? <Instances token={session.token} studio={() => open('studio')} /> :
       <Card title={model ? <Space wrap>{model.title ?? 'PLM 工程变更'}<Tag color="cyan">版本 {model.version}</Tag><Tag>{model.status === 'published' ? '已发布' : '内置示例'}</Tag></Space> : title}>
         <Space wrap style={{ marginBottom: 20 }}>
           <Input prefix={<SearchOutlined />} placeholder="搜索名称或标识" allowClear value={query} onChange={e => setQuery(e.target.value)} />

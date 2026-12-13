@@ -19,18 +19,26 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationModelingServiceConnect = "/modeling.service.v1.ModelingService/Connect"
 const OperationModelingServiceCurrent = "/modeling.service.v1.ModelingService/Current"
+const OperationModelingServiceDisconnect = "/modeling.service.v1.ModelingService/Disconnect"
+const OperationModelingServiceInstanceGraph = "/modeling.service.v1.ModelingService/InstanceGraph"
 const OperationModelingServiceListModels = "/modeling.service.v1.ModelingService/ListModels"
 const OperationModelingServicePublish = "/modeling.service.v1.ModelingService/Publish"
 const OperationModelingServiceReadModel = "/modeling.service.v1.ModelingService/ReadModel"
 const OperationModelingServiceSaveDraft = "/modeling.service.v1.ModelingService/SaveDraft"
+const OperationModelingServiceSaveInstance = "/modeling.service.v1.ModelingService/SaveInstance"
 
 type ModelingServiceHTTPServer interface {
+	Connect(context.Context, *ConnectRequest) (*InstanceView, error)
 	Current(context.Context, *ListModelsRequest) (*ModelSnapshot, error)
+	Disconnect(context.Context, *DisconnectRequest) (*InstanceView, error)
+	InstanceGraph(context.Context, *GraphQuery) (*InstanceView, error)
 	ListModels(context.Context, *ListModelsRequest) (*ModelList, error)
 	Publish(context.Context, *PublishRequest) (*ModelSnapshot, error)
 	ReadModel(context.Context, *ReadModelRequest) (*ModelSnapshot, error)
 	SaveDraft(context.Context, *SaveDraftRequest) (*ModelSnapshot, error)
+	SaveInstance(context.Context, *SaveInstanceRequest) (*InstanceView, error)
 }
 
 func RegisterModelingServiceHTTPServer(s *http.Server, srv ModelingServiceHTTPServer) {
@@ -39,6 +47,10 @@ func RegisterModelingServiceHTTPServer(s *http.Server, srv ModelingServiceHTTPSe
 	r.GET("/admin/v1/modeling/snapshot", _ModelingService_ReadModel0_HTTP_Handler(srv))
 	r.POST("/admin/v1/modeling/draft", _ModelingService_SaveDraft0_HTTP_Handler(srv))
 	r.POST("/admin/v1/modeling/publish", _ModelingService_Publish0_HTTP_Handler(srv))
+	r.GET("/admin/v1/instances", _ModelingService_InstanceGraph0_HTTP_Handler(srv))
+	r.POST("/admin/v1/instances/save", _ModelingService_SaveInstance0_HTTP_Handler(srv))
+	r.POST("/admin/v1/instances/connect", _ModelingService_Connect0_HTTP_Handler(srv))
+	r.POST("/admin/v1/instances/disconnect", _ModelingService_Disconnect0_HTTP_Handler(srv))
 	r.GET("/admin/v1/model", _ModelingService_Current0_HTTP_Handler(srv))
 }
 
@@ -124,6 +136,91 @@ func _ModelingService_Publish0_HTTP_Handler(srv ModelingServiceHTTPServer) func(
 	}
 }
 
+func _ModelingService_InstanceGraph0_HTTP_Handler(srv ModelingServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in GraphQuery
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationModelingServiceInstanceGraph)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.InstanceGraph(ctx, req.(*GraphQuery))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*InstanceView)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ModelingService_SaveInstance0_HTTP_Handler(srv ModelingServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in SaveInstanceRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationModelingServiceSaveInstance)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.SaveInstance(ctx, req.(*SaveInstanceRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*InstanceView)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ModelingService_Connect0_HTTP_Handler(srv ModelingServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ConnectRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationModelingServiceConnect)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.Connect(ctx, req.(*ConnectRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*InstanceView)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _ModelingService_Disconnect0_HTTP_Handler(srv ModelingServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in DisconnectRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationModelingServiceDisconnect)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.Disconnect(ctx, req.(*DisconnectRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*InstanceView)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _ModelingService_Current0_HTTP_Handler(srv ModelingServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in ListModelsRequest
@@ -144,11 +241,15 @@ func _ModelingService_Current0_HTTP_Handler(srv ModelingServiceHTTPServer) func(
 }
 
 type ModelingServiceHTTPClient interface {
+	Connect(ctx context.Context, req *ConnectRequest, opts ...http.CallOption) (rsp *InstanceView, err error)
 	Current(ctx context.Context, req *ListModelsRequest, opts ...http.CallOption) (rsp *ModelSnapshot, err error)
+	Disconnect(ctx context.Context, req *DisconnectRequest, opts ...http.CallOption) (rsp *InstanceView, err error)
+	InstanceGraph(ctx context.Context, req *GraphQuery, opts ...http.CallOption) (rsp *InstanceView, err error)
 	ListModels(ctx context.Context, req *ListModelsRequest, opts ...http.CallOption) (rsp *ModelList, err error)
 	Publish(ctx context.Context, req *PublishRequest, opts ...http.CallOption) (rsp *ModelSnapshot, err error)
 	ReadModel(ctx context.Context, req *ReadModelRequest, opts ...http.CallOption) (rsp *ModelSnapshot, err error)
 	SaveDraft(ctx context.Context, req *SaveDraftRequest, opts ...http.CallOption) (rsp *ModelSnapshot, err error)
+	SaveInstance(ctx context.Context, req *SaveInstanceRequest, opts ...http.CallOption) (rsp *InstanceView, err error)
 }
 
 type ModelingServiceHTTPClientImpl struct {
@@ -159,11 +260,50 @@ func NewModelingServiceHTTPClient(client *http.Client) ModelingServiceHTTPClient
 	return &ModelingServiceHTTPClientImpl{client}
 }
 
+func (c *ModelingServiceHTTPClientImpl) Connect(ctx context.Context, in *ConnectRequest, opts ...http.CallOption) (*InstanceView, error) {
+	var out InstanceView
+	pattern := "/admin/v1/instances/connect"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationModelingServiceConnect))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *ModelingServiceHTTPClientImpl) Current(ctx context.Context, in *ListModelsRequest, opts ...http.CallOption) (*ModelSnapshot, error) {
 	var out ModelSnapshot
 	pattern := "/admin/v1/model"
 	path := binding.EncodeURL(pattern, in, true)
 	opts = append(opts, http.Operation(OperationModelingServiceCurrent))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *ModelingServiceHTTPClientImpl) Disconnect(ctx context.Context, in *DisconnectRequest, opts ...http.CallOption) (*InstanceView, error) {
+	var out InstanceView
+	pattern := "/admin/v1/instances/disconnect"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationModelingServiceDisconnect))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *ModelingServiceHTTPClientImpl) InstanceGraph(ctx context.Context, in *GraphQuery, opts ...http.CallOption) (*InstanceView, error) {
+	var out InstanceView
+	pattern := "/admin/v1/instances"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationModelingServiceInstanceGraph))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
 	if err != nil {
@@ -216,6 +356,19 @@ func (c *ModelingServiceHTTPClientImpl) SaveDraft(ctx context.Context, in *SaveD
 	pattern := "/admin/v1/modeling/draft"
 	path := binding.EncodeURL(pattern, in, false)
 	opts = append(opts, http.Operation(OperationModelingServiceSaveDraft))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *ModelingServiceHTTPClientImpl) SaveInstance(ctx context.Context, in *SaveInstanceRequest, opts ...http.CallOption) (*InstanceView, error) {
+	var out InstanceView
+	pattern := "/admin/v1/instances/save"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationModelingServiceSaveInstance))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {

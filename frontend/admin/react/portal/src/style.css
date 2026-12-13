@@ -26,3 +26,8 @@ body { font-family: Inter,"PingFang SC","Microsoft YaHei",sans-serif; color: #17
   .login section { padding:26px; }
   .login-form form { margin-top:20px; }
 }
+.selected-instance > td { background:#eaf8f5; }
+.neighbors { position:relative; min-width:375px; background:radial-gradient(#d7e6e4 .8px,transparent .8px) 0 0 / 14px 14px; }
+.neighbors .focus-node { position:absolute; top:50%; transform:translateY(-50%); width:105px; padding:10px; text-align:center; white-space:normal; overflow-wrap:anywhere; max-height:90px; overflow:auto; }
+.neighbor { position:absolute; left:164px; right:0; height:90px; }
+.neighbor .ant-tag { max-width:100%; overflow:hidden; text-overflow:ellipsis; }

@@ -9,6 +9,7 @@ OntoPanda 已进入初始工程开发阶段。先读 [企业本体中台](enterp
 - [x] 部署 PostgreSQL、Redis、MinIO，建立独立的本体工作台和按摘要发布流程。
 - [x] 工作台通过候选和公网 Chromium 登录、模型、只读目录、退出及移动端宽度验证。
 - [x] 实现[建模中心](modeling.md)，支持平台模型、对象类型、属性、关系、草稿并发保护、发布与历史查看。
+- [x] 开发[实例中心](instances.md)，支持项目协作模板、动态表单、版本隔离、关系维护与双向一跳查询。
 - [ ] 修复上游管理后台剩余 737 个 ESLint 错误，完成前后端全量检查、镜像发布、部署和验收记录的自动化。
 - [x] 引入 [GoWind Admin 1.11.0 后端与 React 管理端](gowind.md)，保留许可证，启用 Casbin 配置。
 - [x] 创建 `ontology-agent-dev`，在集群验证 Go 和 Node.js 镜像，接通 [HTTPS 开发入口](../deployments/README.md)，保留状态页用于回退。

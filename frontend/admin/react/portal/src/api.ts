@@ -14,7 +14,7 @@ export type Model = {
   title?: string;
   status: string;
   types: Record<string, { name: string; fields: Record<string, string> }>;
-  links: Record<string, { name?: string; from: string; to: string }>;
+  links: Record<string, { name?: string; fields?: Record<string, string>; allowedRoles?: string[]; from: string; to: string }>;
   paths: Record<string, { start: string; steps: { link: string; reverse?: boolean }[] }>;
 };
 export type Credentials = {
@@ -45,7 +45,7 @@ export async function request<T>(path: string, token = '', init: RequestInit = {
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(response.status, error?.reason ?? '',
-      ['INVALID_MODEL', 'STALE_MODEL'].includes(error?.reason) ? error.message : undefined);
+      ['INVALID_MODEL', 'STALE_MODEL', 'STALE_VERSION', 'INSTANCE_CONFLICT', 'VERSION_NOT_FOUND', 'INSTANCE_NOT_FOUND'].includes(error?.reason) ? error.message : undefined);
   }
   return response.json();
 }

@@ -64,3 +64,34 @@ func (s ModelingService) Publish(ctx context.Context, req *pb.PublishRequest) (*
 	}
 	return s.Store.Publish(ctx, req, actor.GetUserId(), actor.GetUsername())
 }
+
+func (s ModelingService) InstanceGraph(ctx context.Context, req *pb.GraphQuery) (*pb.InstanceView, error) {
+	if _, err := modelEditor(ctx); err != nil {
+		return nil, err
+	}
+	return s.Store.InstanceGraph(ctx, req)
+}
+
+func (s ModelingService) SaveInstance(ctx context.Context, req *pb.SaveInstanceRequest) (*pb.InstanceView, error) {
+	actor, err := modelEditor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.Store.SaveInstance(ctx, req, actor.GetUserId())
+}
+
+func (s ModelingService) Connect(ctx context.Context, req *pb.ConnectRequest) (*pb.InstanceView, error) {
+	actor, err := modelEditor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.Store.Connect(ctx, req, actor.GetUserId())
+}
+
+func (s ModelingService) Disconnect(ctx context.Context, req *pb.DisconnectRequest) (*pb.InstanceView, error) {
+	actor, err := modelEditor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.Store.Disconnect(ctx, req, actor.GetUserId())
+}

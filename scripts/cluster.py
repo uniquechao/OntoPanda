@@ -119,6 +119,9 @@ def job(kind):
             container["volumeMounts"].append({"name": volume, "mountPath": dest})
             volumes.append({"name": volume, "hostPath": {"type": "Directory", "path": source}})
         container["env"].append({"name": "RELEASE", "value": RUN})
+        if kind == "go" and PORTAL:
+            container["volumeMounts"].append({"name": "fixture", "mountPath": "/fixture"})
+            volumes.append({"name": "fixture", "hostPath": {"path": OUT + "/fixture", "type": "Directory"}})
         if kind == "web":
             if PORTAL:
                 container["env"].append({"name": "WEB_TARGET", "value": "portal"})
@@ -213,7 +216,7 @@ def main():
             cd {OUT}/src
             python3 deployments/dev/prepare.py
             echo {"portal" if PORTAL else "admin"} > {OUT}/target
-            install -d -o 1000 -g 1000 -m 0755 {OUT}/web {OUT}/go {BASE}/cache/web {BASE}/cache/go
+            install -d -o 1000 -g 1000 -m 0755 {OUT}/web {OUT}/go {OUT}/fixture {BASE}/cache/web {BASE}/cache/go
         """)
     jobs = {"apiVersion": "v1", "kind": "List", "items": [job(k) for k in IMAGES]}
     remote(f"cd {OUT}; cat > jobs.json; kubectl -n {NS} create -f jobs.json", json.dumps(jobs).encode())

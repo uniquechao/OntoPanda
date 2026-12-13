@@ -39,19 +39,31 @@ func (s Store) Migrate(ctx context.Context) error {
 	if _, err = tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS onto_migrations(name text PRIMARY KEY, applied_at timestamptz DEFAULT now())`); err != nil {
 		return err
 	}
-	var key string
-	err = tx.QueryRowContext(ctx, `INSERT INTO onto_migrations(name) VALUES ('modeling-v1') ON CONFLICT DO NOTHING RETURNING name`).Scan(&key)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
+	modelAPIs := [][3]string{
+		{"GET", "/admin/v1/model", pb.OperationModelingServiceCurrent},
+		{"GET", "/admin/v1/modeling", pb.OperationModelingServiceListModels},
+		{"GET", "/admin/v1/modeling/snapshot", pb.OperationModelingServiceReadModel},
+		{"POST", "/admin/v1/modeling/draft", pb.OperationModelingServiceSaveDraft},
+		{"POST", "/admin/v1/modeling/publish", pb.OperationModelingServicePublish},
 	}
-	if key != "" {
-		for _, api := range [][3]string{
-			{"GET", "/admin/v1/model", pb.OperationModelingServiceCurrent},
-			{"GET", "/admin/v1/modeling", pb.OperationModelingServiceListModels},
-			{"GET", "/admin/v1/modeling/snapshot", pb.OperationModelingServiceReadModel},
-			{"POST", "/admin/v1/modeling/draft", pb.OperationModelingServiceSaveDraft},
-			{"POST", "/admin/v1/modeling/publish", pb.OperationModelingServicePublish},
-		} {
+	instanceAPIs := [][3]string{
+		{"GET", "/admin/v1/instances", pb.OperationModelingServiceInstanceGraph},
+		{"POST", "/admin/v1/instances/save", pb.OperationModelingServiceSaveInstance},
+		{"POST", "/admin/v1/instances/connect", pb.OperationModelingServiceConnect},
+		{"POST", "/admin/v1/instances/disconnect", pb.OperationModelingServiceDisconnect},
+	}
+	for _, migration := range []struct {
+		name string
+		apis [][3]string
+	}{{"modeling-v1", modelAPIs}, {"instances-v1", instanceAPIs}} {
+		err = tx.QueryRowContext(ctx, `INSERT INTO onto_migrations(name) VALUES ($1) ON CONFLICT DO NOTHING RETURNING name`, migration.name).Scan(&migration.name)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		for _, api := range migration.apis {
 			if _, err = tx.ExecContext(ctx, `INSERT INTO sys_apis(method,path,operation,module,business_module,status,scope,created_at)
 				VALUES($1,$2,$3,'ModelingService','SYSTEM','ON','ADMIN',now()) ON CONFLICT DO NOTHING`, api[0], api[1], api[2]); err != nil {
 				return err

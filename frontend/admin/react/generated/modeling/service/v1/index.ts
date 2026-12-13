@@ -102,6 +102,57 @@ export type PublishRequest = {
   revision: number | undefined;
 };
 
+export type GraphQuery = {
+  // Optional business key for a single node and its immediate neighbors.
+  focus: string | undefined;
+  id: string | undefined;
+  version: number | undefined;
+};
+
+export type Instance = {
+  attributes: string | undefined;
+  key: string | undefined;
+  kind: string | undefined;
+  revision: number | undefined;
+  title: string | undefined;
+};
+
+export type Connection = {
+  attributes: string | undefined;
+  kind: string | undefined;
+  ref: string | undefined;
+  source: string | undefined;
+  target: string | undefined;
+};
+
+export type InstanceView = {
+  document: string | undefined;
+  edges: Connection[] | undefined;
+  nodes: Instance[] | undefined;
+  writable: boolean | undefined;
+};
+
+export type SaveInstanceRequest = {
+  id: string | undefined;
+  node: Instance | undefined;
+  version: number | undefined;
+};
+
+export type ConnectRequest = {
+  attributes: string | undefined;
+  id: string | undefined;
+  kind: string | undefined;
+  source: string | undefined;
+  target: string | undefined;
+  version: number | undefined;
+};
+
+export type DisconnectRequest = {
+  id: string | undefined;
+  ref: string | undefined;
+  version: number | undefined;
+};
+
 export interface ModelingService {
   ListModels(
     request: ListModelsRequest,
@@ -115,6 +166,18 @@ export interface ModelingService {
   Publish(
     request: PublishRequest,
   ): Promise<ModelSnapshot>;
+  InstanceGraph(
+    request: GraphQuery,
+  ): Promise<InstanceView>;
+  SaveInstance(
+    request: SaveInstanceRequest,
+  ): Promise<InstanceView>;
+  Connect(
+    request: ConnectRequest,
+  ): Promise<InstanceView>;
+  Disconnect(
+    request: DisconnectRequest,
+  ): Promise<InstanceView>;
   Current(
     request: ListModelsRequest,
   ): Promise<ModelSnapshot>;
@@ -170,6 +233,58 @@ export function createModelingServiceClient(
         service: 'ModelingService',
         method: 'Publish',
       }) as Promise<ModelSnapshot>;
+    },
+    InstanceGraph(request) {
+      const path = `/admin/v1/instances`;
+      const body = null;
+      const queryParams: string[] = [];
+      if (request.id) {
+        queryParams.push(
+          `id=${encodeURIComponent(request.id.toString())}`,
+        );
+      }
+      if (request.version) {
+        queryParams.push(
+          `version=${encodeURIComponent(request.version.toString())}`,
+        );
+      }
+      if (request.focus) {
+        queryParams.push(
+          `focus=${encodeURIComponent(request.focus.toString())}`,
+        );
+      }
+      let uri = path;
+      if (queryParams.length > 0) {
+        uri += `?${queryParams.join('&')}`;
+      }
+      return transport.unary(uri, 'GET', body, {
+        service: 'ModelingService',
+        method: 'InstanceGraph',
+      }) as Promise<InstanceView>;
+    },
+    SaveInstance(request) {
+      const path = `/admin/v1/instances/save`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ModelingService',
+        method: 'SaveInstance',
+      }) as Promise<InstanceView>;
+    },
+    Connect(request) {
+      const path = `/admin/v1/instances/connect`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ModelingService',
+        method: 'Connect',
+      }) as Promise<InstanceView>;
+    },
+    Disconnect(request) {
+      const path = `/admin/v1/instances/disconnect`;
+      const body = JSON.stringify(request);
+      return transport.unary(path, 'POST', body, {
+        service: 'ModelingService',
+        method: 'Disconnect',
+      }) as Promise<InstanceView>;
     },
     Current(_request) {
       const path = `/admin/v1/model`;

@@ -17,6 +17,18 @@ service ModelingService {
   rpc Publish (PublishRequest) returns (ModelSnapshot) {
     option (google.api.http) = { post: "/admin/v1/modeling/publish" body: "*" };
   }
+  rpc InstanceGraph (GraphQuery) returns (InstanceView) {
+    option (google.api.http) = { get: "/admin/v1/instances" };
+  }
+  rpc SaveInstance (SaveInstanceRequest) returns (InstanceView) {
+    option (google.api.http) = { post: "/admin/v1/instances/save" body: "*" };
+  }
+  rpc Connect (ConnectRequest) returns (InstanceView) {
+    option (google.api.http) = { post: "/admin/v1/instances/connect" body: "*" };
+  }
+  rpc Disconnect (DisconnectRequest) returns (InstanceView) {
+    option (google.api.http) = { post: "/admin/v1/instances/disconnect" body: "*" };
+  }
   rpc Current (ListModelsRequest) returns (ModelSnapshot) {
     option (google.api.http) = { get: "/admin/v1/model" };
   }
@@ -77,4 +89,49 @@ message PublishRequest {
   string id = 1;
   int32 revision = 2;
   string note = 3;
+}
+
+message GraphQuery {
+  string id = 1;
+  int32 version = 2;
+  // Optional business key for a single node and its immediate neighbors.
+  string focus = 3;
+}
+message Instance {
+  string key = 1;
+  string kind = 2;
+  string title = 3;
+  string attributes = 4;
+  int32 revision = 5;
+}
+message Connection {
+  string ref = 1;
+  string kind = 2;
+  string source = 3;
+  string target = 4;
+  string attributes = 5;
+}
+message InstanceView {
+  string document = 1;
+  repeated Instance nodes = 2;
+  repeated Connection edges = 3;
+  bool writable = 4;
+}
+message SaveInstanceRequest {
+  string id = 1;
+  int32 version = 2;
+  Instance node = 3;
+}
+message ConnectRequest {
+  string id = 1;
+  int32 version = 2;
+  string kind = 3;
+  string source = 4;
+  string target = 5;
+  string attributes = 6;
+}
+message DisconnectRequest {
+  string id = 1;
+  int32 version = 2;
+  string ref = 3;
 }

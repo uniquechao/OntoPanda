@@ -693,6 +693,491 @@ func (x *PublishRequest) GetNote() string {
 	return ""
 }
 
+type GraphQuery struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Version int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	// Optional business key for a single node and its immediate neighbors.
+	Focus         string `protobuf:"bytes,3,opt,name=focus,proto3" json:"focus,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GraphQuery) Reset() {
+	*x = GraphQuery{}
+	mi := &file_modeling_service_v1_model_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GraphQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GraphQuery) ProtoMessage() {}
+
+func (x *GraphQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_modeling_service_v1_model_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GraphQuery.ProtoReflect.Descriptor instead.
+func (*GraphQuery) Descriptor() ([]byte, []int) {
+	return file_modeling_service_v1_model_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GraphQuery) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GraphQuery) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *GraphQuery) GetFocus() string {
+	if x != nil {
+		return x.Focus
+	}
+	return ""
+}
+
+type Instance struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Attributes    string                 `protobuf:"bytes,4,opt,name=attributes,proto3" json:"attributes,omitempty"`
+	Revision      int32                  `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Instance) Reset() {
+	*x = Instance{}
+	mi := &file_modeling_service_v1_model_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Instance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Instance) ProtoMessage() {}
+
+func (x *Instance) ProtoReflect() protoreflect.Message {
+	mi := &file_modeling_service_v1_model_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Instance.ProtoReflect.Descriptor instead.
+func (*Instance) Descriptor() ([]byte, []int) {
+	return file_modeling_service_v1_model_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *Instance) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *Instance) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *Instance) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Instance) GetAttributes() string {
+	if x != nil {
+		return x.Attributes
+	}
+	return ""
+}
+
+func (x *Instance) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+type Connection struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ref           string                 `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
+	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Source        string                 `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	Target        string                 `protobuf:"bytes,4,opt,name=target,proto3" json:"target,omitempty"`
+	Attributes    string                 `protobuf:"bytes,5,opt,name=attributes,proto3" json:"attributes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Connection) Reset() {
+	*x = Connection{}
+	mi := &file_modeling_service_v1_model_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Connection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Connection) ProtoMessage() {}
+
+func (x *Connection) ProtoReflect() protoreflect.Message {
+	mi := &file_modeling_service_v1_model_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Connection.ProtoReflect.Descriptor instead.
+func (*Connection) Descriptor() ([]byte, []int) {
+	return file_modeling_service_v1_model_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *Connection) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
+func (x *Connection) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *Connection) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *Connection) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+func (x *Connection) GetAttributes() string {
+	if x != nil {
+		return x.Attributes
+	}
+	return ""
+}
+
+type InstanceView struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Document      string                 `protobuf:"bytes,1,opt,name=document,proto3" json:"document,omitempty"`
+	Nodes         []*Instance            `protobuf:"bytes,2,rep,name=nodes,proto3" json:"nodes,omitempty"`
+	Edges         []*Connection          `protobuf:"bytes,3,rep,name=edges,proto3" json:"edges,omitempty"`
+	Writable      bool                   `protobuf:"varint,4,opt,name=writable,proto3" json:"writable,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceView) Reset() {
+	*x = InstanceView{}
+	mi := &file_modeling_service_v1_model_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceView) ProtoMessage() {}
+
+func (x *InstanceView) ProtoReflect() protoreflect.Message {
+	mi := &file_modeling_service_v1_model_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceView.ProtoReflect.Descriptor instead.
+func (*InstanceView) Descriptor() ([]byte, []int) {
+	return file_modeling_service_v1_model_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *InstanceView) GetDocument() string {
+	if x != nil {
+		return x.Document
+	}
+	return ""
+}
+
+func (x *InstanceView) GetNodes() []*Instance {
+	if x != nil {
+		return x.Nodes
+	}
+	return nil
+}
+
+func (x *InstanceView) GetEdges() []*Connection {
+	if x != nil {
+		return x.Edges
+	}
+	return nil
+}
+
+func (x *InstanceView) GetWritable() bool {
+	if x != nil {
+		return x.Writable
+	}
+	return false
+}
+
+type SaveInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Node          *Instance              `protobuf:"bytes,3,opt,name=node,proto3" json:"node,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveInstanceRequest) Reset() {
+	*x = SaveInstanceRequest{}
+	mi := &file_modeling_service_v1_model_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveInstanceRequest) ProtoMessage() {}
+
+func (x *SaveInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_modeling_service_v1_model_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveInstanceRequest.ProtoReflect.Descriptor instead.
+func (*SaveInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_modeling_service_v1_model_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SaveInstanceRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SaveInstanceRequest) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *SaveInstanceRequest) GetNode() *Instance {
+	if x != nil {
+		return x.Node
+	}
+	return nil
+}
+
+type ConnectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Kind          string                 `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	Source        string                 `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"`
+	Target        string                 `protobuf:"bytes,5,opt,name=target,proto3" json:"target,omitempty"`
+	Attributes    string                 `protobuf:"bytes,6,opt,name=attributes,proto3" json:"attributes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConnectRequest) Reset() {
+	*x = ConnectRequest{}
+	mi := &file_modeling_service_v1_model_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectRequest) ProtoMessage() {}
+
+func (x *ConnectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_modeling_service_v1_model_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConnectRequest.ProtoReflect.Descriptor instead.
+func (*ConnectRequest) Descriptor() ([]byte, []int) {
+	return file_modeling_service_v1_model_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ConnectRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ConnectRequest) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ConnectRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ConnectRequest) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *ConnectRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+func (x *ConnectRequest) GetAttributes() string {
+	if x != nil {
+		return x.Attributes
+	}
+	return ""
+}
+
+type DisconnectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Ref           string                 `protobuf:"bytes,3,opt,name=ref,proto3" json:"ref,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisconnectRequest) Reset() {
+	*x = DisconnectRequest{}
+	mi := &file_modeling_service_v1_model_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisconnectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisconnectRequest) ProtoMessage() {}
+
+func (x *DisconnectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_modeling_service_v1_model_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisconnectRequest.ProtoReflect.Descriptor instead.
+func (*DisconnectRequest) Descriptor() ([]byte, []int) {
+	return file_modeling_service_v1_model_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *DisconnectRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *DisconnectRequest) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *DisconnectRequest) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
 var File_modeling_service_v1_model_proto protoreflect.FileDescriptor
 
 const file_modeling_service_v1_model_proto_rawDesc = "" +
@@ -743,13 +1228,62 @@ const file_modeling_service_v1_model_proto_rawDesc = "" +
 	"\x0ePublishRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x05R\brevision\x12\x12\n" +
-	"\x04note\x18\x03 \x01(\tR\x04note2\xe8\x04\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\"L\n" +
+	"\n" +
+	"GraphQuery\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x14\n" +
+	"\x05focus\x18\x03 \x01(\tR\x05focus\"\x82\x01\n" +
+	"\bInstance\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x1e\n" +
+	"\n" +
+	"attributes\x18\x04 \x01(\tR\n" +
+	"attributes\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x05R\brevision\"\x82\x01\n" +
+	"\n" +
+	"Connection\x12\x10\n" +
+	"\x03ref\x18\x01 \x01(\tR\x03ref\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x16\n" +
+	"\x06source\x18\x03 \x01(\tR\x06source\x12\x16\n" +
+	"\x06target\x18\x04 \x01(\tR\x06target\x12\x1e\n" +
+	"\n" +
+	"attributes\x18\x05 \x01(\tR\n" +
+	"attributes\"\xb2\x01\n" +
+	"\fInstanceView\x12\x1a\n" +
+	"\bdocument\x18\x01 \x01(\tR\bdocument\x123\n" +
+	"\x05nodes\x18\x02 \x03(\v2\x1d.modeling.service.v1.InstanceR\x05nodes\x125\n" +
+	"\x05edges\x18\x03 \x03(\v2\x1f.modeling.service.v1.ConnectionR\x05edges\x12\x1a\n" +
+	"\bwritable\x18\x04 \x01(\bR\bwritable\"r\n" +
+	"\x13SaveInstanceRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x05R\aversion\x121\n" +
+	"\x04node\x18\x03 \x01(\v2\x1d.modeling.service.v1.InstanceR\x04node\"\x9e\x01\n" +
+	"\x0eConnectRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x16\n" +
+	"\x06source\x18\x04 \x01(\tR\x06source\x12\x16\n" +
+	"\x06target\x18\x05 \x01(\tR\x06target\x12\x1e\n" +
+	"\n" +
+	"attributes\x18\x06 \x01(\tR\n" +
+	"attributes\"O\n" +
+	"\x11DisconnectRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x10\n" +
+	"\x03ref\x18\x03 \x01(\tR\x03ref2\xdd\b\n" +
 	"\x0fModelingService\x12p\n" +
 	"\n" +
 	"ListModels\x12&.modeling.service.v1.ListModelsRequest\x1a\x1e.modeling.service.v1.ModelList\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/admin/v1/modeling\x12{\n" +
 	"\tReadModel\x12%.modeling.service.v1.ReadModelRequest\x1a\".modeling.service.v1.ModelSnapshot\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/admin/v1/modeling/snapshot\x12{\n" +
 	"\tSaveDraft\x12%.modeling.service.v1.SaveDraftRequest\x1a\".modeling.service.v1.ModelSnapshot\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/admin/v1/modeling/draft\x12y\n" +
-	"\aPublish\x12#.modeling.service.v1.PublishRequest\x1a\".modeling.service.v1.ModelSnapshot\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/admin/v1/modeling/publish\x12n\n" +
+	"\aPublish\x12#.modeling.service.v1.PublishRequest\x1a\".modeling.service.v1.ModelSnapshot\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/admin/v1/modeling/publish\x12p\n" +
+	"\rInstanceGraph\x12\x1f.modeling.service.v1.GraphQuery\x1a!.modeling.service.v1.InstanceView\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/admin/v1/instances\x12\x80\x01\n" +
+	"\fSaveInstance\x12(.modeling.service.v1.SaveInstanceRequest\x1a!.modeling.service.v1.InstanceView\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/admin/v1/instances/save\x12y\n" +
+	"\aConnect\x12#.modeling.service.v1.ConnectRequest\x1a!.modeling.service.v1.InstanceView\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/admin/v1/instances/connect\x12\x82\x01\n" +
+	"\n" +
+	"Disconnect\x12&.modeling.service.v1.DisconnectRequest\x1a!.modeling.service.v1.InstanceView\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/admin/v1/instances/disconnect\x12n\n" +
 	"\aCurrent\x12&.modeling.service.v1.ListModelsRequest\x1a\".modeling.service.v1.ModelSnapshot\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/admin/v1/modelB6Z4go-wind-admin/api/gen/go/modeling/service/v1;modelpbb\x06proto3"
 
 var (
@@ -764,19 +1298,26 @@ func file_modeling_service_v1_model_proto_rawDescGZIP() []byte {
 	return file_modeling_service_v1_model_proto_rawDescData
 }
 
-var file_modeling_service_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_modeling_service_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_modeling_service_v1_model_proto_goTypes = []any{
-	(*ListModelsRequest)(nil), // 0: modeling.service.v1.ListModelsRequest
-	(*ReadModelRequest)(nil),  // 1: modeling.service.v1.ReadModelRequest
-	(*ModelInfo)(nil),         // 2: modeling.service.v1.ModelInfo
-	(*ModelList)(nil),         // 3: modeling.service.v1.ModelList
-	(*Version)(nil),           // 4: modeling.service.v1.Version
-	(*ModelSnapshot)(nil),     // 5: modeling.service.v1.ModelSnapshot
-	(*SaveDraftRequest)(nil),  // 6: modeling.service.v1.SaveDraftRequest
-	(*ObjectType)(nil),        // 7: modeling.service.v1.ObjectType
-	(*Attribute)(nil),         // 8: modeling.service.v1.Attribute
-	(*Link)(nil),              // 9: modeling.service.v1.Link
-	(*PublishRequest)(nil),    // 10: modeling.service.v1.PublishRequest
+	(*ListModelsRequest)(nil),   // 0: modeling.service.v1.ListModelsRequest
+	(*ReadModelRequest)(nil),    // 1: modeling.service.v1.ReadModelRequest
+	(*ModelInfo)(nil),           // 2: modeling.service.v1.ModelInfo
+	(*ModelList)(nil),           // 3: modeling.service.v1.ModelList
+	(*Version)(nil),             // 4: modeling.service.v1.Version
+	(*ModelSnapshot)(nil),       // 5: modeling.service.v1.ModelSnapshot
+	(*SaveDraftRequest)(nil),    // 6: modeling.service.v1.SaveDraftRequest
+	(*ObjectType)(nil),          // 7: modeling.service.v1.ObjectType
+	(*Attribute)(nil),           // 8: modeling.service.v1.Attribute
+	(*Link)(nil),                // 9: modeling.service.v1.Link
+	(*PublishRequest)(nil),      // 10: modeling.service.v1.PublishRequest
+	(*GraphQuery)(nil),          // 11: modeling.service.v1.GraphQuery
+	(*Instance)(nil),            // 12: modeling.service.v1.Instance
+	(*Connection)(nil),          // 13: modeling.service.v1.Connection
+	(*InstanceView)(nil),        // 14: modeling.service.v1.InstanceView
+	(*SaveInstanceRequest)(nil), // 15: modeling.service.v1.SaveInstanceRequest
+	(*ConnectRequest)(nil),      // 16: modeling.service.v1.ConnectRequest
+	(*DisconnectRequest)(nil),   // 17: modeling.service.v1.DisconnectRequest
 }
 var file_modeling_service_v1_model_proto_depIdxs = []int32{
 	2,  // 0: modeling.service.v1.ModelList.items:type_name -> modeling.service.v1.ModelInfo
@@ -785,21 +1326,32 @@ var file_modeling_service_v1_model_proto_depIdxs = []int32{
 	7,  // 3: modeling.service.v1.SaveDraftRequest.types:type_name -> modeling.service.v1.ObjectType
 	9,  // 4: modeling.service.v1.SaveDraftRequest.links:type_name -> modeling.service.v1.Link
 	8,  // 5: modeling.service.v1.ObjectType.fields:type_name -> modeling.service.v1.Attribute
-	0,  // 6: modeling.service.v1.ModelingService.ListModels:input_type -> modeling.service.v1.ListModelsRequest
-	1,  // 7: modeling.service.v1.ModelingService.ReadModel:input_type -> modeling.service.v1.ReadModelRequest
-	6,  // 8: modeling.service.v1.ModelingService.SaveDraft:input_type -> modeling.service.v1.SaveDraftRequest
-	10, // 9: modeling.service.v1.ModelingService.Publish:input_type -> modeling.service.v1.PublishRequest
-	0,  // 10: modeling.service.v1.ModelingService.Current:input_type -> modeling.service.v1.ListModelsRequest
-	3,  // 11: modeling.service.v1.ModelingService.ListModels:output_type -> modeling.service.v1.ModelList
-	5,  // 12: modeling.service.v1.ModelingService.ReadModel:output_type -> modeling.service.v1.ModelSnapshot
-	5,  // 13: modeling.service.v1.ModelingService.SaveDraft:output_type -> modeling.service.v1.ModelSnapshot
-	5,  // 14: modeling.service.v1.ModelingService.Publish:output_type -> modeling.service.v1.ModelSnapshot
-	5,  // 15: modeling.service.v1.ModelingService.Current:output_type -> modeling.service.v1.ModelSnapshot
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	12, // 6: modeling.service.v1.InstanceView.nodes:type_name -> modeling.service.v1.Instance
+	13, // 7: modeling.service.v1.InstanceView.edges:type_name -> modeling.service.v1.Connection
+	12, // 8: modeling.service.v1.SaveInstanceRequest.node:type_name -> modeling.service.v1.Instance
+	0,  // 9: modeling.service.v1.ModelingService.ListModels:input_type -> modeling.service.v1.ListModelsRequest
+	1,  // 10: modeling.service.v1.ModelingService.ReadModel:input_type -> modeling.service.v1.ReadModelRequest
+	6,  // 11: modeling.service.v1.ModelingService.SaveDraft:input_type -> modeling.service.v1.SaveDraftRequest
+	10, // 12: modeling.service.v1.ModelingService.Publish:input_type -> modeling.service.v1.PublishRequest
+	11, // 13: modeling.service.v1.ModelingService.InstanceGraph:input_type -> modeling.service.v1.GraphQuery
+	15, // 14: modeling.service.v1.ModelingService.SaveInstance:input_type -> modeling.service.v1.SaveInstanceRequest
+	16, // 15: modeling.service.v1.ModelingService.Connect:input_type -> modeling.service.v1.ConnectRequest
+	17, // 16: modeling.service.v1.ModelingService.Disconnect:input_type -> modeling.service.v1.DisconnectRequest
+	0,  // 17: modeling.service.v1.ModelingService.Current:input_type -> modeling.service.v1.ListModelsRequest
+	3,  // 18: modeling.service.v1.ModelingService.ListModels:output_type -> modeling.service.v1.ModelList
+	5,  // 19: modeling.service.v1.ModelingService.ReadModel:output_type -> modeling.service.v1.ModelSnapshot
+	5,  // 20: modeling.service.v1.ModelingService.SaveDraft:output_type -> modeling.service.v1.ModelSnapshot
+	5,  // 21: modeling.service.v1.ModelingService.Publish:output_type -> modeling.service.v1.ModelSnapshot
+	14, // 22: modeling.service.v1.ModelingService.InstanceGraph:output_type -> modeling.service.v1.InstanceView
+	14, // 23: modeling.service.v1.ModelingService.SaveInstance:output_type -> modeling.service.v1.InstanceView
+	14, // 24: modeling.service.v1.ModelingService.Connect:output_type -> modeling.service.v1.InstanceView
+	14, // 25: modeling.service.v1.ModelingService.Disconnect:output_type -> modeling.service.v1.InstanceView
+	5,  // 26: modeling.service.v1.ModelingService.Current:output_type -> modeling.service.v1.ModelSnapshot
+	18, // [18:27] is the sub-list for method output_type
+	9,  // [9:18] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_modeling_service_v1_model_proto_init() }
@@ -813,7 +1365,7 @@ func file_modeling_service_v1_model_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_modeling_service_v1_model_proto_rawDesc), len(file_modeling_service_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

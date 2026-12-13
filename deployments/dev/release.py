@@ -154,9 +154,29 @@ def verify(public=False):
              dict(name="ONTOPANDA_ADMIN_PASSWORD", valueFrom=dict(secretKeyRef=dict(name="onto-bootstrap", key="ONTOPANDA_ADMIN_PASSWORD")))],
         volumeMounts=[mount("checks", "/checks"), mount("tmp", "/tmp", True)])
     runner["resources"]["limits"]["memory"] = "2Gi"
-    job = run_job(name, pod([runner], dict(tmp=dict(emptyDir={}),
-        cache=dict(hostPath=dict(path=str(cache), type="Directory")), checks=dict(hostPath=dict(path=str(Path("deployments/dev").resolve()), type="Directory"))), initContainers=[setup]))
-    (OUT / (name + ".log")).write_bytes(kubectl("logs", "job/" + job))
+    volumes = dict(tmp=dict(emptyDir={}), cache=dict(hostPath=dict(path=str(cache), type="Directory")),
+                   checks=dict(hostPath=dict(path=str(Path("deployments/dev").resolve()), type="Directory")))
+    containers = [runner]
+    if not public:
+        # Loopback-only test service and disposable database. Neither is packaged into the app.
+        volumes.update(fixture=dict(hostPath=dict(path=str(OUT / "fixture"), type="Directory")),
+                       scratch=dict(emptyDir={}), signal=dict(emptyDir={}))
+        runner["volumeMounts"].append(mount("signal", "/signal", True))
+        runner["command"] = ["sh", "-ec", "trap 'touch /signal/done' EXIT; sh /checks/verify.sh"]
+        fixture = container("instance-check", "postgres:17.12-alpine",
+            command=["sh", "-ec", """
+                export PGDATA=/tmp/pg PGHOST=/tmp
+                initdb -A trust -U postgres >/dev/null
+                pg_ctl -w -o '-k /tmp -h 127.0.0.1' start
+                createdb -U postgres ontopanda_test
+                psql -U postgres -d ontopanda_test -v ON_ERROR_STOP=1 -f /fixture/schema.sql
+                ONTO_BROWSER_TEST=1 /fixture/instance.test -test.run '^TestInstanceBrowserServer$' -test.v
+                pg_ctl -w -m fast stop
+            """], volumeMounts=[mount("fixture", "/fixture"), mount("scratch", "/tmp", True), mount("signal", "/signal")])
+        fixture["securityContext"] = dict(SEC, runAsUser=70)
+        containers.append(fixture)
+    job = run_job(name, pod(containers, volumes, initContainers=[setup]))
+    (OUT / (name + ".log")).write_bytes(kubectl("logs", "job/" + job, "-c", "verify"))
 
 
 if __name__ == "__main__":
