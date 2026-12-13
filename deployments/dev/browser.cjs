@@ -37,6 +37,13 @@ async function checkBrand(page, workspace) {
       const pixel = (x, y) => ctx.getImageData(x,y,1,1).data;
       const opaque = ['touch','share'].includes(name);
       if (pixel(0,0)[3] !== (opaque ? 255 : 0)) throw Error('Background ' + image.src);
+      if (name === 'horizontal-login') {
+        // Check outside both ears, the forehead and the link, plus the white face.
+        const edge = [[37,40], [88,40], [62,66], [24,435]];
+        if (edge.some(([x,y]) => pixel(x,y)[3] !== 0) || !pixel(62,130).every(v => v === 255)) {
+          throw Error('Login logo outline or face ' + image.src);
+        }
+      }
       if (name.startsWith('symbol')) {
         if (pixel(110,357)[3] !== 0 || !pixel(240,135).every(v => v === 255)) throw Error('Face or link ' + image.src);
       }
@@ -95,7 +102,7 @@ async function checkLoginWorld(page) {
     const box = await logo.boundingBox();
     assert(box.width >= minWidth && Math.abs(box.width / 4 - box.height) < 1);
     assert(box.x + box.width <= (await neighbour.boundingBox()).x);
-    // Sample the rims and inner ears at the actual CSS display size.
+    // Sample the outer edges and inner ears at the actual CSS display size.
     assert(await logo.evaluate(img => {
       const surface = document.createElement('canvas');
       surface.width = img.width;
@@ -105,10 +112,10 @@ async function checkLoginWorld(page) {
       const sample = (x, y) => ctx.getImageData(Math.floor(x * img.width / 960), Math.floor(y * img.height / 240), 1, 1).data;
       return sample(0,0)[3] === 0 && [74, 176].every(x => {
         const [r,g,b,a] = sample(x,46);
-        const rim = sample(x,20);
-        return a > 240 && b > 180 && g > 90 && r < 80 && rim.every(v => v > 150);
+        const outside = sample(x,20);
+        return a > 240 && b > 180 && g > 90 && r < 80 && outside[3] === 0;
       });
-    }), 'Both login ears need a bright blue center and light rim');
+    }), 'Both login ears need blue centers and transparent outer edges');
   };
   await checkLogo(319, host.locator('.supply-caption'));
   const start = await form.boundingBox();
@@ -129,7 +136,7 @@ async function checkLoginWorld(page) {
   assert(await form.locator('button[type=submit]').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await checkLogo(217, canvas);
   await capture('mobile');
-  console.log('PASS login logo size, blue ear centers, light rims and spacing on desktop and phone');
+  console.log('PASS login logo size, blue ear centers, transparent edges and spacing on desktop and phone');
   await page.setViewportSize({width:1366,height:848});
   await page.emulateMedia({reducedMotion:'no-preference'});
   console.log('PASS panda mark, three PLM stations, anchored form, reduced motion and mobile login');

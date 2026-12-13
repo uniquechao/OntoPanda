@@ -30,7 +30,7 @@
 
 [登录页](src/pages/ontology/Login.tsx)的左侧演练改编自 [ECN-101](../../../docs/plm/ECN-101.md)。从电机供货、样机与量产证据到风筒装配，三站只读合成资料，不访问企业接口。桌面可滚动或点击导航，手机展示仓库缩略场景。开启减少动态效果时直接切换。右侧始终可登录，不要求看完演练。
 
-[场景实现](src/pages/ontology/supply/)参考 [scroll-world](https://github.com/oso95/scroll-world) 的连续镜头、进度缓动与分段导航，保留 [MIT 许可](src/pages/ontology/supply/scroll-world.LICENSE)。相机在三维坐标系内移动，Canvas 绘制正交投影。未调用第三方视频服务。场景没有运行时媒体下载。品牌图形以熊猫、蓝色链扣和薄荷绿汇聚节点为主体。登录页使用 `horizontal-login` 透明横版，白色耳缘和亮蓝耳心在深绿背景上保持清晰。桌面宽度上限 320 px，手机宽度为 56vw、上限 268 px。侧栏跟随主题切换，收起时使用独立标志。浏览器使用简化小图标，链接分享与桌面图标使用有底色的专版。
+[场景实现](src/pages/ontology/supply/)参考 [scroll-world](https://github.com/oso95/scroll-world) 的连续镜头、进度缓动与分段导航，保留 [MIT 许可](src/pages/ontology/supply/scroll-world.LICENSE)。相机在三维坐标系内移动，Canvas 绘制正交投影。未调用第三方视频服务。场景没有运行时媒体下载。品牌图形以熊猫、蓝色链扣和薄荷绿汇聚节点为主体。登录页使用 `horizontal-login` 透明横版，熊猫无外描边，保留亮蓝耳心和白色字标。桌面宽度上限 320 px，手机宽度为 56vw、上限 268 px。侧栏跟随主题切换，收起时使用独立标志。浏览器使用简化小图标，链接分享与桌面图标使用有底色的专版。
 
 ### 品牌资源与加载动画
 

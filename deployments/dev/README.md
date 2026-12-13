@@ -92,3 +92,8 @@ kubectl -n ontology-agent-dev get endpoints onto-entry
 
 - 运行编号 `20261213-143226-62e634`，镜像摘要 `sha256:2531dac0cd1db84eefeab6ed38e36efcb338ab762f0216534aa2e8fbb2f43271`。六个 Job 均通过，已核对入口、Pod 镜像和运行目录 `acceptance.txt`。原部署 `onto-20261213-142050-84f03c` 已缩至零，回退前先恢复副本并等待就绪。
 - 候选与公网 Chromium 按实际桌面和手机显示尺寸检查登录页透明底、双耳白色边缘和亮蓝耳心、字标与插画间距，以及登录表单可用性。平台管理员进入 `/developer/brand` 检查九款资源、深浅版本与 ZIP 内容，原 `/developer/icons` 继续提供图标检索。截图存于运行目录 `evidence/`。
+
+## 2026-12-13 登录页标志取消白色外沿
+
+- 运行编号 `20261213-144515-9598f8`，镜像摘要 `sha256:e9a0fb69644a1891e343a263cb4a628861b9574bcecfc5d58bd992058cb1ec17`。六个 Job 通过，入口与运行镜像已核对，上一版 `onto-20261213-143226-62e634` 缩至零。
+- 登录页和品牌资源中的 `horizontal-login` 保留放大尺寸、白色脸部、白字与亮蓝耳心。候选和公网浏览器检查桌面与手机尺寸、耳外透明度、SVG 与 PNG 的头部和链扣边缘，以及 ZIP 下载。验收记录见运行目录 `acceptance.txt`。

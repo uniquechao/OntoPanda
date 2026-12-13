@@ -64,11 +64,10 @@ function horizontal(name, icon, inverse) {
   save(name, 960, 240, position(-52, -4, .5, icon) + position(280, 73, 1.18, type(inverse)), 1920);
 }
 
-// Keep the ear rims visible against the deep teal login panel even at phone size.
-// Draw solid disks behind the forehead so the outside remains transparent.
+// Login pairs the unoutlined symbol with blue inner ears and a white wordmark.
 const loginArt = art.replace(/<circle (cx="\d+" cy="\d+") r="56"\/>/g,
-  '<circle $1 r="70" fill="white"/>$&<circle $1 r="37" fill="#207FE4"/>');
-horizontal('horizontal-login', mark(true, loginArt), true);
+  '$&<circle $1 r="37" fill="#207FE4"/>');
+horizontal('horizontal-login', mark(false, loginArt), true);
 
 for (const inverse of [false, true]) {
   const suffix = inverse ? '-dark' : '';
@@ -106,7 +105,7 @@ save('share', 1200, 630, `<defs><linearGradient id="sky" x2="1" y2="1"><stop sto
 for (const [name, bytes] of Object.entries(files)) writeFileSync(folder + '/' + name, bytes);
 files['README.txt'] = Buffer.from(`OntoPanda · ${motto}
 symbol 独立标志 / horizontal 横版 / signature 竖版含标语 / favicon 浏览器图标
-horizontal-login 登录页横版使用白色耳缘与亮蓝耳心。
+horizontal-login 登录页横版使用亮蓝耳心与白色字标，熊猫无外描边。
 以上资源为透明底。-dark 版本用于深色背景。请等比缩放。
 loading 透明加载动效，支持减少动态效果。
 touch 桌面图标与 share 分享封面自带底色。
