@@ -1,0 +1,21 @@
+[Unit]
+Description=Onto HTTPS upstream tunnel to ontology-agent-dev/onto-entry
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=panda
+Group=panda
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o TCPKeepAlive=yes -i /home/panda/.ssh/id_ed25519 -L 127.0.0.1:15082:10.96.3.195:80 -p 30210 root@222.128.26.227
+Restart=always
+RestartSec=5s
+TimeoutStopSec=10s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

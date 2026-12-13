@@ -1,0 +1,285 @@
+{
+  "format": "ontology-agent/0.1",
+  "id": "plm",
+  "version": 1,
+  "status": "draft",
+  "timeZone": "Asia/Shanghai",
+  "types": {
+    "EngineeringChange": {
+      "name": "工程变更单",
+      "aliases": [
+        "ECN",
+        "工程变更通知",
+        "换版"
+      ],
+      "fields": {
+        "requestedDate": "date?",
+        "requestedScope": "string?",
+        "releaseState": "string",
+        "approvedEffectiveDate": "date?",
+        "reason": "string?"
+      }
+    },
+    "Part": {
+      "name": "物料主档",
+      "fields": {
+        "name": "string"
+      }
+    },
+    "PartRevision": {
+      "name": "物料版本",
+      "aliases": [
+        "零件版本",
+        "新版零件"
+      ],
+      "fields": {
+        "revision": "string",
+        "itemRole": "string?"
+      }
+    },
+    "Product": {
+      "name": "产品型号",
+      "fields": {
+        "name": "string"
+      }
+    },
+    "BOM": {
+      "name": "物料清单版本",
+      "aliases": [
+        "产品结构",
+        "用料表"
+      ],
+      "key": [
+        "id",
+        "revision"
+      ],
+      "fields": {
+        "revision": "string",
+        "status": "string",
+        "validFrom": "date",
+        "validTo": "date?",
+        "market": "string?"
+      }
+    },
+    "ProcessRoute": {
+      "name": "制造工序",
+      "fields": {
+        "name": "string",
+        "scope": "string",
+        "status": "string",
+        "document": "string?",
+        "requiredSignoff": "string?",
+        "signedAt": "instant?"
+      }
+    },
+    "Supplier": {
+      "name": "供应商",
+      "fields": {
+        "alias": "string"
+      }
+    },
+    "Qualification": {
+      "name": "供货资质",
+      "fields": {
+        "scope": "string",
+        "status": "string",
+        "signed": "boolean?"
+      }
+    },
+    "Certification": {
+      "name": "验证报告",
+      "aliases": [
+        "测试报告",
+        "耐久报告"
+      ],
+      "fields": {
+        "scope": "string",
+        "result": "string",
+        "signed": "boolean?",
+        "sampleQty": "integer?",
+        "productionRelease": "boolean?"
+      }
+    },
+    "ReviewGate": {
+      "name": "评审要求",
+      "fields": {
+        "scope": "string",
+        "approval": "string",
+        "accountable": "string?"
+      }
+    }
+  },
+  "links": {
+    "changes": {"from":"EngineeringChange","to":"PartRevision","fields":{"role":"string"},"allowedRoles":["old","proposed"]},
+    "revisionOf": {"from":"PartRevision","to":"Part"},
+    "contains": {"from":"Product","to":"BOM"},
+    "usesRevision": {"from":"BOM","to":"PartRevision","fields":{"position":"string?","pcsPerUnit":"integer?"}},
+    "implementedBy": {"from":"PartRevision","to":"ProcessRoute"},
+    "suppliedBy": {"from":"PartRevision","to":"Supplier"},
+    "qualificationFor": {"from":"Qualification","to":"PartRevision"},
+    "forSupplier": {"from":"Qualification","to":"Supplier"},
+    "validatedBy": {"from":"PartRevision","to":"Certification"},
+    "governs": {"from":"ReviewGate","to":"EngineeringChange"}
+  },
+  "paths": {
+    "old": {
+      "start": "EngineeringChange",
+      "steps": [
+        {
+          "link": "changes",
+          "where": {
+            "role": "old"
+          }
+        }
+      ],
+      "count": "one"
+    },
+    "target": {
+      "start": "EngineeringChange",
+      "steps": [
+        {
+          "link": "changes",
+          "where": {
+            "role": "proposed"
+          }
+        }
+      ],
+      "count": "one"
+    },
+    "impact": {
+      "start": "PartRevision",
+      "steps": [
+        {
+          "link": "usesRevision",
+          "reverse": true
+        },
+        {
+          "link": "contains",
+          "reverse": true
+        }
+      ]
+    },
+    "routes": {
+      "start": "PartRevision",
+      "steps": [
+        {
+          "link": "implementedBy"
+        }
+      ]
+    },
+    "suppliers": {
+      "start": "PartRevision",
+      "steps": [
+        {
+          "link": "suppliedBy"
+        }
+      ]
+    },
+    "qualifiedSuppliers": {
+      "start": "PartRevision",
+      "steps": [
+        {
+          "link": "qualificationFor",
+          "reverse": true
+        },
+        {
+          "link": "forSupplier"
+        }
+      ]
+    },
+    "reports": {
+      "start": "PartRevision",
+      "steps": [
+        {
+          "link": "validatedBy"
+        }
+      ]
+    },
+    "gate": {
+      "start": "EngineeringChange",
+      "steps": [
+        {
+          "link": "governs",
+          "reverse": true
+        }
+      ]
+    }
+  },
+  "mappings": {
+    "Certification.scope": {"工程样机耐久":"prototype.endurance","量产耐久":"production.endurance"}
+  },
+  "functions": {
+    "plm.impact@1": {"input":["impact"],"returns":"ImpactSet"},
+    "plm.route@1": {"input":["routes"],"returns":"CheckResult"},
+    "plm.supplier@1": {"input":["suppliers","qualifiedSuppliers"],"returns":"CheckResult"},
+    "plm.report@1": {"input":["reports"],"parameters":{"usage":"string"},"returns":"CheckResult"}
+  },
+  "rules": {
+    "R-WHERE@1": {"fn":"plm.impact@1","root":"old"},
+    "R-ROUTE@1": {"fn":"plm.route@1","root":"target"},
+    "R-SUPPLY@1": {"fn":"plm.supplier@1","root":"target"},
+    "R-QUAL@1": {"fn":"plm.report@1","root":"target"}
+  },
+  "policies": {
+    "plm.production-change": {
+      "name": "量产切换评审",
+      "aliases": [
+        "能否量产",
+        "能否上产线",
+        "能否切换新版"
+      ],
+      "subject": "EngineeringChange",
+      "purpose": "production",
+      "impact": "R-WHERE@1",
+      "decisionContext": "gate",
+      "checks": [
+        {
+          "key": "quality.production.endurance",
+          "rule": "R-QUAL@1",
+          "args": {
+            "usage": "production.endurance"
+          },
+          "required": true,
+          "owner": "质量负责人"
+        },
+        {
+          "key": "quality.prototype.endurance",
+          "rule": "R-QUAL@1",
+          "args": {
+            "usage": "prototype.endurance"
+          },
+          "required": false,
+          "owner": "质量负责人"
+        },
+        {
+          "key": "manufacturing.route",
+          "rule": "R-ROUTE@1",
+          "required": true,
+          "owner": "制造工艺负责人"
+        },
+        {
+          "key": "supply.qualification",
+          "rule": "R-SUPPLY@1",
+          "required": true,
+          "owner": "采购与供应商质量负责人"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "requestEvidence": {
+      "name": "申请补证或复核",
+      "mode": "draft",
+      "allowedStatuses": [
+        "missing",
+        "pending",
+        "conflict"
+      ],
+      "ownerFrom": "check.owner",
+      "requiredInputs": [
+        "reviewId",
+        "findingId"
+      ]
+    }
+  }
+}

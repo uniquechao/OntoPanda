@@ -1,0 +1,20 @@
+authn:
+  type: "jwt" # jwt, oidc, preshared_key
+
+  jwt:
+    # 签名算法：HS256, HS384, HS512, RS256, RS384, RS512, ES256, ES384, ES512, Ed25519
+    #   - 对称算法（HS256/HS384/HS512）：key 为共享秘钥。
+    #   - 非对称算法（RS256 等）：private_key 签发、public_key 校验。
+    method: "RS256"
+    # 对称算法时使用（HS256 等），RS256 下留空。
+    key: ""
+    # access/refresh token 过期时间（protobuf Duration 字符串），未配置时使用代码默认值。
+    access_token_expires: 5400s      # 1.5 小时
+    refresh_token_expires: 43200s    # 12 小时
+    # Kubernetes Secret 提供 GWA_AUTH_JWT_PRIVATE_KEY 和 GWA_AUTH_JWT_PUBLIC_KEY。
+    private_key: ""
+    public_key: ""
+
+authz:
+  type: "casbin"
+  casbin: {}

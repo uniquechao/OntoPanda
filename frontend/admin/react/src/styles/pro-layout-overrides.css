@@ -1,0 +1,161 @@
+/* 侧栏菜单由自定义 MainLayout/SiderMenu 渲染（`BasicLayout` → AuthenticatedLayout），
+   ProLayout 不挂载 ⇒ 本文件原先的 .custom-scrollbar / .ant-pro-menu-item / .ant-pro-sider /
+   .ant-pro-top-nav-header 四组选择器实测命中 0，已删除。 */
+
+/* 暗黑侧栏菜单（标准 antd Menu 类名）：悬停柔和浮起、文字提亮 */
+[data-theme='dark'] .ant-menu-dark .ant-menu-item:hover,
+[data-theme='dark'] .ant-menu-dark .ant-menu-submenu-title:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: var(--ant-color-text) !important;
+}
+
+/* 暗黑菜单：未选中项文字用主色 #F8FAFC 降透明，选中项回到主色本身
+   （原先写的是 GitHub 侧的 #f0f6fc / #fff / rgba(230,237,243,.72) 三档，都不在 §2.3 的文字基色上） */
+[data-theme='dark'] .ant-menu-dark .ant-menu-item,
+[data-theme='dark'] .ant-menu-dark .ant-menu-submenu-title {
+    color: rgba(248, 250, 252, 0.72);
+}
+
+/* 子菜单项的圆角：药丸形状靠它，主色实底上没有圆角会读成一条通栏色带。
+   （对齐 §4「侧边栏菜单交互态」的 8px 药丸——原写 6px。）
+   —— 原先它和一条给展开子菜单面板铺 rgba(0,0,0,.22) 凹陷底的规则写在一起，那条已删
+   （铺底违反"父级展开链路…不铺底色"，且三端只有 react 有；收平改在 token 层做：
+   darkTheme.ts 的 Menu.darkSubMenuItemBg / subMenuItemBg、lightTheme.ts 的 Menu.subMenuItemBg）。 */
+[data-theme='dark'] .ant-menu-dark .ant-menu-sub .ant-menu-item {
+    border-radius: 8px;
+}
+
+[data-theme='dark'] .ant-menu-dark .ant-menu-item-selected,
+[data-theme='dark'] .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title {
+    color: var(--ant-color-text);
+}
+
+/* PageContainer 内容区域内边距 - 移除 ProPageContainer 默认的 padding */
+.page-container-root [class*="children-container"] {
+  padding: 0 !important;
+}
+
+/* ========== 侧栏折叠：一条时钟 ========== */
+/* 症状是"生硬"，病因不是曲线本身，而是同一次折叠被拆成互不同步的多个时钟。折叠前实测：
+     容器 width      300ms cubic-bezier(0.4,0,0.2,1)   ← SiderMenu/index.tsx 的 inline
+     .ant-menu width 300ms cubic-bezier(0.2,0,0,1)     ← antd "Magic cubic"，与上一条复合成双缓动
+     菜单项 padding  100ms cubic-bezier(0.215,0.61,0.355,1)（antd/es/menu/style/vertical.js:109）
+     标签 opacity    300ms cubic-bezier(0.645,0.045,0.355,1)
+     图标 font-size  200ms
+   于是几何（padding）100ms 就跑完、面板宽度还要再走 200ms，标签更滞后——读起来像"先弹一下再慢慢追"。
+   这里把参与折叠的属性全部钉到 §2.7 允许档内的 240ms + 同一条 standard 曲线；
+   hover 反馈（background-color / border-color / color）保持 antd 的 200ms，它不属于折叠。
+   padding 不能从过渡里摘掉：折叠态的图标定位就靠这个 padding 值（实测 48px 轨道上 padding-left = 11.67px，
+   图标中心落在 23.7px，正是轨道中线）。
+   作用域收在 .app-sider 内，避免波及抽屉/弹窗里可能出现的其它 inline Menu。 */
+/* UL 自身的 width 过渡整条关掉：antd 把它写在 `.ant-menu` 根规则上
+   （antd/es/menu/style/index.js:162 "Magic cubic"），而折叠态的 UL 类名会换成
+   `ant-menu-vertical ant-menu-inline-collapsed` —— 用 .ant-menu-inline 选它就只在展开态命中，
+   折叠那一程又吃回 300ms 双缓动。面板宽度由 .app-sider 决定，这一层不需要第二条时钟。 */
+.app-sider .ant-menu-root {
+    transition: none !important;
+}
+
+.app-sider .ant-menu-item,
+.app-sider .ant-menu-submenu-title {
+    transition:
+        padding 240ms cubic-bezier(0.4, 0, 0.2, 1),
+        border-color 200ms ease,
+        background-color 200ms ease !important;
+}
+
+.app-sider .ant-menu-title-content {
+    transition:
+        opacity 240ms cubic-bezier(0.4, 0, 0.2, 1),
+        margin 240ms cubic-bezier(0.4, 0, 0.2, 1),
+        color 200ms ease !important;
+}
+
+.app-sider .ant-menu-item-icon {
+    transition:
+        font-size 240ms cubic-bezier(0.4, 0, 0.2, 1),
+        margin 240ms cubic-bezier(0.4, 0, 0.2, 1),
+        color 200ms ease !important;
+}
+
+/* 分组箭头旋转同档（原 antd 300ms，是全页唯一剩下的 300ms 旋钮） */
+.app-sider .ant-menu-submenu-arrow {
+    transition:
+        transform 240ms cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 240ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 全局动效开关（preferences.transition.enable）关掉折叠位移：`.transition-disabled` 只挂在内容区
+   （MainLayout 的 .page-transition 上），侧栏是它的兄弟节点，故开关状态由 SiderMenu 自己落到 wrapper。 */
+.sider-motion-off,
+.sider-motion-off .ant-menu-item,
+.sider-motion-off .ant-menu-submenu-title,
+.sider-motion-off .ant-menu-title-content,
+.sider-motion-off .ant-menu-item-icon {
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-sider,
+    .app-sider .ant-menu-root,
+    .app-sider .ant-menu-item,
+    .app-sider .ant-menu-submenu-title,
+    .app-sider .ant-menu-title-content,
+    .app-sider .ant-menu-item-icon {
+        transition: none !important;
+    }
+}
+
+/* ========== 面包屑：窄屏单行化 ========== */
+/* antd 把 Breadcrumb 的 ol 写死 flex-wrap:wrap（antd/es/breadcrumb/style/index.js:20），
+   顶栏/页头可用宽一窄，每项就各自掉一行、竖排成"首页 >/ 系统管理 >/ 在线用户"三条。
+   这里全局改单行：首项与分隔符钉死不缩，其余项等比收缩、文本溢出出省略号。
+   空间充足时本组规则零视觉变化。选择器全挂 nav.ant-breadcrumb 前缀，
+   特异性压过 antd 的 ol 规则，不依赖 cssinjs 注入顺序。顶栏（HeaderContent）、
+   页头（PageContainer）与菜单抽屉的路径预览共用同一组件，一并覆盖。 */
+nav.ant-breadcrumb {
+    min-width: 0;
+    overflow: hidden;
+}
+
+nav.ant-breadcrumb ol {
+    flex-wrap: nowrap;
+}
+
+nav.ant-breadcrumb ol > li {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+/* 项的省略号药丸下限：图标 14 + gap 4 + "…" ~10 + link 左右 padding 8。
+   保证被挤压的项收成"图标 + …"而不是直接消失（消失会让前后两个分隔符
+   邻接成 "> >"），末项的当前页名因此能撑到最后。极端窄档
+   （nav 可分宽 < 135px）由 nav 的 overflow:hidden 硬裁兜住。 */
+nav.ant-breadcrumb ol > li.ant-breadcrumb-item {
+    min-width: 36px;
+}
+
+nav.ant-breadcrumb ol > li:first-child,
+nav.ant-breadcrumb ol > li.ant-breadcrumb-separator {
+    flex-shrink: 0;
+}
+
+/* 收缩链路逐层放行：li → link → title 包装层 → 文本。中间层不裁剪，
+   省略号只在文本层渲染（图标在文本前面，是 span.anticon，:last-child 恒为文本）。 */
+nav.ant-breadcrumb ol > li > .ant-breadcrumb-link {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+nav.ant-breadcrumb ol > li > .ant-breadcrumb-link > * {
+    min-width: 0;
+}
+
+nav.ant-breadcrumb ol > li > .ant-breadcrumb-link > * > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

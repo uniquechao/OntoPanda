@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: toolchain-check-
+  namespace: ontology-agent-dev
+  labels:
+    app.kubernetes.io/part-of: ontology-agent
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 180
+  activeDeadlineSeconds: 60
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: go
+          image: golang:1.26.11-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["go", "version"]
+          securityContext: &restricted
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources: &small
+            requests:
+              cpu: 1m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+      containers:
+        - name: node
+          image: node:24-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["node", "--version"]
+          securityContext: *restricted
+          resources: *small
