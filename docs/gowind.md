@@ -9,7 +9,7 @@
 | 功能 | 工程入口 |
 | --- | --- |
 | Go 管理服务 | [启动入口](../backend/app/admin/service/cmd/server/main.go) 和 [Ent 装配](../backend/app/admin/service/cmd/server/wiring_ent.go) |
-| 用户、部门、职位与租户 | [身份契约](../backend/api/protos/identity/service/v1/) 和 [只读组织目录](../frontend/admin/react/src/pages/ontology/Directory.tsx) |
+| 用户、部门、职位与租户 | [身份契约](../backend/api/protos/identity/service/v1/) 和 [组织和人员管理](../frontend/admin/react/src/pages/system/Management.tsx) |
 | 角色、权限、菜单、接口 | [权限契约](../backend/api/protos/permission/service/v1/) 和 [路由和访问控制](../frontend/admin/react/src/router/index.tsx) |
 | React 登录与调用 | [启动配置](../frontend/admin/react/src/bootstrap.ts) 和 [生成的客户端](../frontend/admin/react/generated/) |
 | 后端配置样例 | [配置目录](../backend/app/admin/service/configs/) |

@@ -1,0 +1,101 @@
+syntax = "proto3";
+package directory.service.v1;
+option go_package = "go-wind-admin/api/gen/go/directory/service/v1;directorypb";
+import "google/api/annotations.proto";
+
+// Tenant-aware view of GoWind identities, role grants and global navigation.
+service DirectoryService {
+  rpc Search (DirectoryQuery) returns (DirectoryPage) {
+    option (google.api.http) = { get: "/admin/v1/directory" };
+  }
+  rpc Workbook (WorkbookRequest) returns (WorkbookResult) {
+    option (google.api.http) = { post: "/admin/v1/directory/workbook" body: "*" };
+  }
+  rpc Change (DirectoryCommand) returns (ChangeResult) {
+    option (google.api.http) = { post: "/admin/v1/directory/change" body: "*" };
+  }
+}
+
+message DirectoryQuery {
+  string resource = 1;
+  string id = 2;
+  string search = 3;
+  string status = 4;
+  string parent = 5;
+  string filter = 6;
+  int32 page = 7;
+  int32 size = 8;
+  bool descendants = 9;
+  string tenant = 10;
+  string sort = 11;
+}
+message DirectoryItem {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string status = 4;
+  string kind = 5;
+  string parent = 6;
+  string description = 7;
+  int32 rank = 8;
+  string leader = 9;
+  string email = 10;
+  string mobile = 11;
+  repeated string units = 12;
+  repeated string roles = 13;
+  repeated string permissions = 14;
+  repeated string menus = 15;
+  repeated string apis = 16;
+  string scope = 17;
+  string path = 18;
+  string icon = 19;
+  bool hidden = 20;
+  bool locked = 21;
+  string updated = 22;
+  string revision = 23;
+  int32 members = 24;
+  string tenant = 25;
+  repeated string reasons = 26;
+  repeated string grants = 27;
+}
+message DirectoryPage {
+  repeated DirectoryItem items = 1;
+  int32 total = 2;
+  repeated DirectoryItem options = 3;
+  repeated History history = 4;
+  repeated string actions = 5;
+  string tenant = 6;
+}
+message History {
+  string time = 1;
+  string actor = 2;
+  string action = 3;
+  string summary = 4;
+}
+message DirectoryCommand {
+  string resource = 1;
+  string action = 2;
+  DirectoryItem item = 3;
+  string password = 4;
+  string tenant = 5;
+  bool preview = 6;
+  string expected = 7;
+  string reason = 8;
+  string request_id = 9;
+}
+message ChangeResult {
+  string id = 1;
+  string impact = 2;
+  string revision = 3;
+}
+
+message WorkbookRequest {
+  DirectoryQuery query = 1;
+  string action = 2;
+  bytes file = 3;
+}
+message WorkbookResult {
+  bytes file = 1;
+  repeated DirectoryItem rows = 2;
+  int32 total = 3;
+}

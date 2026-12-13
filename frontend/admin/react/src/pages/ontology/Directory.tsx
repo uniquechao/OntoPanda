@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Drawer, List, Space, Table, Tag, Typography } from 'antd';
 import ListPanel from '@/components/ListPanel';
-import { ApiError, modelingClient, request } from './api';
+import { ApiError, modelingClient } from './api';
 import type { Model, RecordData } from './api';
 
-export default function Directory({ page, title, token }: { page: string; title: string; token: string }) {
+export default function Directory({ token }: { token: string }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
   const [version, reload] = useState(0);
@@ -12,15 +12,10 @@ export default function Directory({ page, title, token }: { page: string; title:
   useEffect(() => {
     let active = true;
     async function load() {
-      if (page === 'model') {
         const snapshot = await modelingClient(token).Current({});
         const model = JSON.parse(snapshot.document ?? '') as Model;
         const rows = Object.entries(model.types).map(([id, data]) => ({ id, name: data.name }));
         if (active) setResult({ model, rows });
-      } else {
-        const data = await request<{ items?: RecordData[] }>(page + '?page=1&pageSize=100', token);
-        if (active) setResult({ rows: data.items ?? [] });
-      }
     }
     load().catch((cause) => {
       if (!active) return;
@@ -29,7 +24,7 @@ export default function Directory({ page, title, token }: { page: string; title:
     return () => {
       active = false;
     };
-  }, [page, token, version]);
+  }, [token, version]);
   function refresh() {
     setSelected('');
     setQuery('');
@@ -40,7 +35,7 @@ export default function Directory({ page, title, token }: { page: string; title:
   const rows = result.rows?.filter(r => [r.name, r.username, r.realname, r.id, r.code, r.path, r.meta?.title].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const links = Object.entries(model?.links ?? {}).filter(([, l]) => l.from === selected || l.to === selected);
   return <>
-      <ListPanel query={query} onQuery={setQuery} refresh={refresh} title={model ? <Space wrap>{model.title ?? 'PLM 工程变更'}<Tag color="cyan">版本 {model.version}</Tag><Tag>{model.status === 'published' ? '已发布' : '内置示例'}</Tag></Space> : page === 'model' ? undefined : title}>
+      <ListPanel query={query} onQuery={setQuery} refresh={refresh} title={model ? <Space wrap>{model.title ?? 'PLM 工程变更'}<Tag color="cyan">版本 {model.version}</Tag><Tag>{model.status === 'published' ? '已发布' : '内置示例'}</Tag></Space> : undefined}>
         {result.message ? <Alert type="error" title={result.message} /> :
           <Table<RecordData> size="small" rowKey="id" loading={!result.rows} dataSource={rows} pagination={{ pageSize: 10, hideOnSinglePage: true }} scroll={{ x: 540 }}
             columns={model ? [
@@ -48,11 +43,7 @@ export default function Directory({ page, title, token }: { page: string; title:
               { title: '标识', dataIndex: 'id' },
               { title: '属性数', render: (_, row) => Object.keys(model.types[row.id].fields).length },
               { title: '关联关系', render: (_, row) => Object.values(model.links).filter(l => l.from === row.id || l.to === row.id).length },
-            ] : [
-              { title: '名称', render: (_, row) => row.realname ?? row.name ?? row.meta?.title ?? row.username },
-              { title: '账号或编码', render: (_, row) => row.username ?? row.code ?? row.path ?? '—' },
-              { title: '状态', dataIndex: 'status', render: status => <Tag>{status ?? '—'}</Tag> },
-            ]} />}
+            ] : []} />}
       </ListPanel>
       <Drawer title={model?.types[selected]?.name} open={Boolean(selected)} onClose={() => setSelected('')}>
         <Typography.Title level={5}>属性</Typography.Title>

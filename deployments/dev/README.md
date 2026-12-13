@@ -97,3 +97,10 @@ kubectl -n ontology-agent-dev get endpoints onto-entry
 
 - 运行编号 `20261213-144515-9598f8`，镜像摘要 `sha256:e9a0fb69644a1891e343a263cb4a628861b9574bcecfc5d58bd992058cb1ec17`。六个 Job 通过，入口与运行镜像已核对，上一版 `onto-20261213-143226-62e634` 缩至零。
 - 登录页和品牌资源中的 `horizontal-login` 保留放大尺寸、白色脸部、白字与亮蓝耳心。候选和公网浏览器检查桌面与手机尺寸、耳外透明度、SVG 与 PNG 的头部和链扣边缘，以及 ZIP 下载。验收记录见运行目录 `acceptance.txt`。
+
+### 系统管理和验收账号
+
+- 运行 `20261213-153945-0e795a` 在 K8s 独立 PostgreSQL 测试库验证了五类资源的新建、改名回读、停用与删除、调岗、重置密码、旧修订拒绝、跨租户拒绝、全域查看和本组编辑组合、撤权后的写入拒绝、Excel 预检和审计检索。
+- 候选 Chromium 用例在回环测试服务执行组织创建、历史回读、导出当前筛选结果、批量停用和审计中心联查。Markdown 演示使用 [GitHub 的 markdown-toolbar-element](https://github.com/github/markdown-toolbar-element)，加粗、分栏、预览与文件下载进入浏览器回归。
+- 账号 Job `onto-accounts-75f1-20261213-153945-0e795a` 已核对四个开发站账号的本人资料、可见范围与退出操作。[验收账号说明](../../docs/system-management.md)标明角色、分组及交付方式。该 Job 独立于版本发布，由运维在有明确建号要求时执行，普通回归不创建用户。
+- 公网 HTTPS 回归完成，入口与候选服务端点一致。构建、打包、迁移、候选回归、账号和公网回归共七项任务均成功。运行目录的 `acceptance.txt` 保存了镜像摘要与验收结果。

@@ -21,3 +21,8 @@ sed -i '/^\/\* eslint-disable /d; /^\/\/ @ts-nocheck/d; s/ListModels(_request)/L
 sed -i '/^export type ListModelsRequest = {$/ { N; s/export type ListModelsRequest = {\n};/export type ListModelsRequest = Record<string, never>;/; }' "$client"
 sed -i 's/return this\._modelingService ??= createModelingServiceClient(this\._transport);/this._modelingService ??= createModelingServiceClient(this._transport);\n    return this._modelingService;/' "$client"
 sed -i '/^$/N;/^\n$/D;P;D' "$client"
+
+cp -R /work/backend/api/protos/directory /work/schema/
+/work/buf generate . --path directory --template /work/backend/api/buf.modeling.gen.yaml
+client=/output/react/directory/service/v1/index.ts
+sed -i '/^\/\* eslint-disable /d; /^\/\/ @ts-nocheck/d; s/return this\._directoryService ??= createDirectoryServiceClient(this\._transport);/this._directoryService ??= createDirectoryServiceClient(this._transport);\n    return this._directoryService;/' "$client"

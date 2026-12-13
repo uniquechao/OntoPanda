@@ -62,7 +62,11 @@ func NewRestMiddleware(
 	// 上传路由的硬上限见 i_file_transfer_http.pb.go 的 uploadBodyGuard；
 	// 全站护栏见 NewRestServer 里的 requestBodyGuard。
 	ms = append(ms, securityHeaders())
-	ms = append(ms, logging.Server(bLogger.AsKratosLogger(ctx.GetLogger())))
+	// Keep credential envelopes, uploaded files and personal data out of request argument logs.
+	ms = append(ms, selector.Server(logging.Server(bLogger.AsKratosLogger(ctx.GetLogger()))).
+		Match(func(_ context.Context, op string) bool {
+			return !strings.HasPrefix(op, "/directory.service.v1.") && !strings.HasSuffix(op, "/Login")
+		}).Build())
 
 	// 审计日志异步化（docs/audit-log-producer-design.md）：五个审计回调先经 asynq
 	// 入队（at-least-once），入队失败或 asynq 未配置时回退同步落库——宁可慢不可丢。

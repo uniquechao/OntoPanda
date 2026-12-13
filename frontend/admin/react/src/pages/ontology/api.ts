@@ -1,3 +1,4 @@
+import { createDirectoryServiceClient } from '../../../generated/directory/service/v1';
 import { expireSession } from '@/stores/session';
 import { createModelingServiceClient } from '../../../generated/modeling/service/v1';
 import { encryptPasswordEnvelope } from '@/utils/crypto';
@@ -52,7 +53,7 @@ export async function request<T>(path: string, token = '', init: RequestInit = {
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(response.status, error?.reason ?? '',
-      ['INVALID_MODEL', 'STALE_MODEL', 'STALE_VERSION', 'INSTANCE_CONFLICT', 'VERSION_NOT_FOUND', 'INSTANCE_NOT_FOUND'].includes(error?.reason) ? error.message : undefined);
+      ['DIRECTORY_DENIED', 'DIRECTORY_MISSING', 'DIRECTORY_INVALID', 'DIRECTORY_CONFLICT', 'INVALID_MODEL', 'STALE_MODEL', 'STALE_VERSION', 'INSTANCE_CONFLICT', 'VERSION_NOT_FOUND', 'INSTANCE_NOT_FOUND'].includes(error?.reason) ? error.message : undefined);
   }
   return response.json();
 }
@@ -75,14 +76,18 @@ export async function signIn(values: Credentials, captchaId: string) {
   const user = await request<RecordData>('me', token);
   const platform = user.roles?.includes('platform:admin') && Number(user.tenantId ?? user.tenant_id ?? 0) === 0;
   const { codes } = platform ? await request<{ codes?: string[] }>('perm-codes', token) : { codes: [] };
-  return { token, user, codes: codes ?? [] };
+  const access = user.roles?.length ? await request<{ actions?: string[] }>('directory?resource=access', token) : {};
+  return { token, user, codes: [...(codes ?? []), ...(access.actions ?? []).map(k => 'directory:' + k)] };
 }
 
-export function modelingClient(token: string) {
+export const modelingClient = (token: string) => createModelingServiceClient(transport(token));
+export const directoryClient = (token: string) => createDirectoryServiceClient(transport(token));
+
+function transport(token: string): Parameters<typeof createModelingServiceClient>[0] {
   function unsupported(): never {
     throw new Error('仅支持普通 HTTP 请求');
   }
-  return createModelingServiceClient({
+  return {
     unary(path, method, body) {
       return request(path.slice('/admin/v1/'.length), token, {
         method, body, headers: body ? { 'Content-Type': 'application/json' } : {},
@@ -91,5 +96,5 @@ export function modelingClient(token: string) {
     serverStream: unsupported,
     byteStream: unsupported,
     duplexStream: unsupported,
-  });
+  };
 }

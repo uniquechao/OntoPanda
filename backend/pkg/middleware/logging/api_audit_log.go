@@ -119,6 +119,11 @@ func (a *ApiAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transport,
 	referer, _ := url.QueryUnescape(htr.RequestHeader().Get(HeaderKeyReferer))
 	requestUri, _ := url.QueryUnescape(htr.Request().RequestURI)
 	bodyBytes, _ := io.ReadAll(htr.Request().Body)
+	if strings.HasPrefix(htr.Operation(), "/directory.service.v1.") {
+		// Keep access metadata, exclude directory search terms, workbooks and credentials.
+		requestUri = htr.Request().URL.Path
+		bodyBytes = nil
+	}
 
 	apiAuditLog.HttpMethod = trans.Ptr(htr.Request().Method)
 	apiAuditLog.ApiOperation = trans.Ptr(htr.Operation())

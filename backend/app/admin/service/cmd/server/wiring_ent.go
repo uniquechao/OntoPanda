@@ -13,6 +13,7 @@ import (
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	"github.com/tx7do/go-utils/authorizer"
+	directorypb "go-wind-admin/api/gen/go/directory/service/v1"
 	modelpb "go-wind-admin/api/gen/go/modeling/service/v1"
 	"go-wind-admin/application/modeling"
 	"go-wind-admin/app/admin/service/internal/data"
@@ -372,11 +373,20 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		apiAuditLogRepo, loginAuditLogRepo, operationAuditLogRepo, permissionAuditLogRepo, dataAccessAuditLogRepo, policyEvaluationLogRepo,
 		taskService)
 
+	directory := service.DirectoryService{DB: entClient.DB(), Users: userService, Units: orgUnitService, Roles: roleService, Menus: menuService, Permissions: permissionService}
 	modelStore := modeling.Store{DB: entClient.DB()}
 	if os.Getenv("ONTOPANDA_BOOTSTRAP") == "1" {
+		if err = directory.Migrate(ctx.Context()); err != nil {
+			rollback()
+			return nil, nil, fmt.Errorf("migrate directory: %w", err)
+		}
 		if err = modelStore.Migrate(ctx.Context()); err != nil {
 			rollback()
 			return nil, nil, fmt.Errorf("migrate modeling catalog: %w", err)
+		}
+		if err = directory.RegisterAPIs(ctx.Context()); err != nil {
+			rollback()
+			return nil, nil, fmt.Errorf("register directory endpoints: %w", err)
 		}
 	}
 
@@ -424,6 +434,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		return nil, nil, err
 	}
 
+	directorypb.RegisterDirectoryServiceHTTPServer(restServer, directory)
 	modelpb.RegisterModelingServiceHTTPServer(restServer, service.ModelingService{Store: modelStore})
 
 	auditLogWriteHandler := server.NewAuditLogWriteHandler(ctx, apiAuditLogRepo, loginAuditLogRepo, operationAuditLogRepo, permissionAuditLogRepo, dataAccessAuditLogRepo, policyEvaluationLogRepo)

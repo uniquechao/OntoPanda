@@ -10,7 +10,7 @@
 
 **开发测试入口**　[onto.panda.chaoa.xyz](https://onto.panda.chaoa.xyz/) 已通往 Kubernetes 的 `ontology-agent-dev` 命名空间。已上线[GoWind Admin React 管理后台](frontend/admin/react/)，支持账号登录、模型搜索、属性与关系浏览、用户、组织和角色查询。平台管理员可在[建模中心](docs/modeling.md)维护对象类型、属性和关系，保存草稿、发布并查阅版本。在[实例中心](docs/instances.md)可录入实例，建立关联并沿图谱查询。平台管理员账号为 `admin`，租户留空。初始凭据由授权运维人员从集群 Secret 获取。[登录与发布说明](deployments/dev/README.md) · [部署清单与运维说明](deployments/README.md)
 
-[系统管理功能设计与验收要求](docs/system-management.md)覆盖用户、组织、角色、菜单和权限。当前五个目录只读，写入能力按设计分批建设。
+[系统管理功能设计与验收要求](docs/system-management.md)覆盖用户、组织、角色、菜单和权限。五个管理页面共用列表、编辑抽屉、批量操作和 Excel 导入导出。审计中心按操作人与对象检索变更。
 
 ## 基础工程
 

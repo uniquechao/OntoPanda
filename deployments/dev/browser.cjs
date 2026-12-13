@@ -205,6 +205,63 @@ async function checkInstances(page, origin) {
 }
 
 // Exercise the client-side role boundary without changing shared accounts or issuing real credentials.
+async function checkDirectory(page, origin) {
+  const routePattern = url => url.origin === origin && /^\/admin\/v1\/directory(\/|$)/.test(url.pathname);
+  await page.route(routePattern, async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const response = await page.request.fetch('http://127.0.0.1:18512' + url.pathname + url.search, {
+      method:req.method(), headers:{'Content-Type':'application/json'},data:req.postData() ?? undefined,maxRedirects:0,
+    });
+    console.log('Directory fixture',req.method(),response.status());
+    await route.fulfill({response});
+  });
+  try {
+    const nav=page.locator('.app-sider');
+    await nav.getByText('组织',{exact:true}).first().click();
+    const work=page.locator('main.ant-layout-content');
+    await work.getByText('新增组织',{exact:true}).click();
+    const drawer=page.locator('.ant-drawer:visible').last();
+    await drawer.getByLabel('组织名称',{exact:true}).fill('测试开发部');
+    await drawer.getByLabel('唯一标识',{exact:true}).fill('browser.team');
+    await drawer.locator('button.ant-btn-primary').click();
+    await page.locator('.ant-modal-confirm button.ant-btn-primary').click();
+    await work.locator('.ant-table').getByText('测试开发部',{exact:true}).click();
+    await drawer.getByText('变更记录',{exact:true}).click();
+    await drawer.getByText(/新增 · 测试开发部/).waitFor();
+    await drawer.locator('.ant-drawer-close').click();
+    await work.getByLabel('搜索名称或标识').fill('browser.team');
+    await work.locator('.ant-table').getByText('测试开发部',{exact:true}).waitFor();
+    await page.setViewportSize({width:390,height:844});
+    assert(await work.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await page.setViewportSize({width:1366,height:848});
+    const saveFile=page.waitForEvent('download');
+    await work.getByText('批量操作',{exact:true}).click();
+    await page.getByText('导出筛选结果',{exact:true}).click();
+    const download=await saveFile;
+    const bytes=require('node:fs').readFileSync(await download.path());
+    assert.equal(bytes.toString('ascii',0,2),'PK');
+    const check = work.getByRole('row').filter({hasText:'browser.team'}).getByRole('checkbox');
+    console.log('Organization selection',await check.count(),await check.isEnabled());
+    await check.press('Space');
+    assert(await check.isChecked());
+    await work.getByText('已选 1 项',{exact:true}).click();
+    await page.getByText('批量停用',{exact:true}).click();
+    await drawer.getByText('执行 1 条',{exact:true}).click();
+    await page.locator('.ant-modal-confirm button.ant-btn-primary').click();
+    await drawer.getByText('已完成',{exact:true}).first().waitFor();
+    await drawer.locator('.ant-drawer-close').click();
+    await work.locator('.ant-table').getByText('已停用',{exact:true}).waitFor();
+    await nav.getByText('审计中心',{exact:true}).first().click();
+    await work.locator('.ant-table').getByText(/批量操作 · 切换状态/).first().waitFor();
+    await work.locator('.ant-table').getByText('导出 · 1 行',{exact:true}).first().waitFor();
+    console.log('PASS Excel export, batch status and audit history');
+    console.log('PASS organization create, confirmation, history, search and mobile width on isolated Postgres');
+  } finally {
+    await page.unroute(routePattern);
+  }
+}
+
 async function checkLimitedRoutes(browser) {
   const page = await browser.newPage();
   const calls = [];
@@ -227,7 +284,7 @@ async function checkLimitedRoutes(browser) {
     const nav = page.locator('.app-sider');
     await nav.getByText('本体模型', {exact:true}).waitFor();
     assert.equal(await nav.getByText(/建模中心|实例中心|系统管理|开发者/).count(), 0);
-    assert.deepEqual(calls, ['/admin/v1/login', '/admin/v1/me']);
+    assert.deepEqual(calls, ['/admin/v1/login', '/admin/v1/me', '/admin/v1/directory']);
     console.log('PASS simulated restricted profile, hidden menus and deep link denied');
   } finally {
     await page.close();
@@ -238,13 +295,13 @@ async function check() {
   const resp = await fetch(BASE_URL + '/', {redirect: 'error'});
   assert.equal(resp.status, 200);
   assert.match(await resp.text(), /OntoPanda/);
-  for (const path of ['/admin/v1/model', '/admin/v1/users', '/admin/v1/org-units', '/admin/v1/roles',
+  for (const path of ['/admin/v1/directory?resource=users', '/admin/v1/model', '/admin/v1/users', '/admin/v1/org-units', '/admin/v1/roles',
     '/admin/v1/me', '/admin/v1/perm-codes', '/admin/v1/menus', '/admin/v1/permissions', '/admin/v1/instances?id=plm&version=1', '/admin/v1/modeling', '/admin/v1/modeling/snapshot?id=plm', '/model.json', '/admin/v1/scripts']) {
     const r = await fetch(BASE_URL + path);
     console.log('Anonymous', path, r.status);
     assert([401, 403, 404].includes(r.status));
   }
-  for (const path of ['modeling/draft', 'modeling/publish', 'instances/save', 'instances/connect', 'instances/disconnect']) {
+  for (const path of ['directory/workbook', 'directory/change', 'modeling/draft', 'modeling/publish', 'instances/save', 'instances/connect', 'instances/disconnect']) {
     const r = await fetch(BASE_URL + '/admin/v1/' + path, {
       method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}',
     });
@@ -283,7 +340,7 @@ async function check() {
       origin = 'http://127.0.0.1';
       await page.route(origin + '/**', async route => {
         const url = new URL(route.request().url());
-        if (route.request().method() === 'POST' && /^\/admin\/v1\/(instances|modeling)\//.test(url.pathname)) {
+        if (route.request().method() === 'POST' && /^\/admin\/v1\/(instances|modeling|directory)\//.test(url.pathname)) {
           throw new Error('Fixture writes may not reach the shared database');
         }
         const response = await route.fetch({url: BASE_URL + url.pathname + url.search});
@@ -381,7 +438,7 @@ async function check() {
     console.log('PASS GoWind sidebar, theme and role menu');
     for (const [text, path] of [['用户','users'], ['组织','org-units'], ['角色','roles'], ['菜单','menus'], ['权限','permissions']]) {
       console.log('Checking', path);
-      const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/admin/v1/' + path);
+      const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/admin/v1/directory' && new URL(r.url()).searchParams.get('resource') === path);
       await sidebar.getByText(text, {exact: true}).first().click();
       await page.waitForURL('**/system/' + path);
       const res = await loaded;
@@ -396,6 +453,7 @@ async function check() {
     await page.goBack({waitUntil:'commit'});
     await page.waitForURL('**/system/permissions');
     console.log('PASS tab navigation and browser history');
+    if (BASE_URL.startsWith('http:')) await checkDirectory(page,origin);
     await sidebar.getByText('开发者', {exact:true}).click();
     await sidebar.getByText('页面模板', {exact:true}).click();
     const tab = async name => {
@@ -477,6 +535,7 @@ async function check() {
     await sidebar.getByText('Markdown 编辑器', {exact:true}).click();
     const source = workspace.getByLabel('Markdown 源码');
     await source.waitFor();
+    await workspace.getByText('分栏编辑',{exact:true}).click();
     assert.equal(await workspace.locator('.md-preview [aria-label="已完成"]').count(), 1);
     assert.equal(await workspace.locator('.md-preview [aria-label="未完成"]').count(), 2);
     if (BASE_URL.startsWith('http:')) {
@@ -485,9 +544,12 @@ async function check() {
     }
     await source.fill('## 供货记录');
     await workspace.locator('.md-preview h2').filter({hasText:'供货记录'}).waitFor();
-    await workspace.getByText('轻量备注').click();
-    await source.fill('**复核中**');
-    await workspace.getByText('阅读预览').click();
+    await workspace.getByText('编写',{exact:true}).click();
+    await source.fill('复核中');
+    await source.selectText();
+    await workspace.getByRole('button',{name:'加粗',exact:true}).click();
+    assert.equal(await source.inputValue(),'**复核中**');
+    await workspace.getByText('预览',{exact:true}).click();
     await workspace.locator('.md-preview strong').filter({hasText:'复核中'}).waitFor();
     const saved = page.waitForEvent('download');
     await workspace.getByText('下载 .md', {exact:true}).click();
