@@ -156,8 +156,18 @@ def verify(public=False):
     runner["resources"]["limits"]["memory"] = "2Gi"
     volumes = dict(tmp=dict(emptyDir={}), cache=dict(hostPath=dict(path=str(cache), type="Directory")),
                    checks=dict(hostPath=dict(path=str(Path("deployments/dev").resolve()), type="Directory")))
+    # Give headless Chromium a Chinese font on the development node.
+    fonts = Path('/usr/share/fonts/opentype/noto')
+    if fonts.is_dir():
+        volumes['cjk'] = dict(hostPath=dict(path=str(fonts), type="Directory"))
+        runner["volumeMounts"].append(mount("cjk", "/usr/share/fonts/opentype/noto"))
     containers = [runner]
     if not public:
+        evidence = OUT / 'evidence'
+        evidence.mkdir(exist_ok=True)
+        os.chown(evidence, 1000, 1000)
+        volumes['evidence'] = dict(hostPath=dict(path=str(evidence), type="Directory"))
+        runner["volumeMounts"].append(mount("evidence", "/evidence", True))
         # Loopback-only test service and disposable database. Neither is packaged into the app.
         volumes.update(fixture=dict(hostPath=dict(path=str(OUT / "fixture"), type="Directory")),
                        scratch=dict(emptyDir={}), signal=dict(emptyDir={}))

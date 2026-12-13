@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Alert, App, Button, Card, Col, Flex, Form, Input, Row, Select, Space, Tag, Typography } from 'antd';
+import { Alert, App, Button, Card, Col, Flex, Form, Input, Row, Select, Space, Tag, Tabs, Typography } from 'antd';
 import { PlusOutlined, SaveOutlined } from '@ant-design/icons';
 
-export default function Components() {
+import { Controls, DateControls, Feedback } from './Controls';
+import SupplyList from './SupplyList';
+
+function Basics() {
   const [form] = Form.useForm();
   const [state, change] = useState('draft');
   const { message, modal } = App.useApp();
@@ -55,4 +58,14 @@ export default function Components() {
       </Flex>
     </Col>
   </Row>;
+}
+
+export default function Components() {
+  return <Tabs items={[
+    { key: 'basic', label: '表单与按钮', children: <Basics /> },
+    { key: 'selection', label: '选择与标签', children: <Controls /> },
+    { key: 'time', label: '日期与输入', children: <DateControls /> },
+    { key: 'table', label: '工具栏、分页与抽屉', children: <SupplyList /> },
+    { key: 'feedback', label: '反馈与状态', children: <Feedback /> },
+  ]} />;
 }

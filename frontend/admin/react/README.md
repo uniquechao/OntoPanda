@@ -25,3 +25,22 @@
 ## 开发与发布
 
 在仓库根目录运行 `python3 scripts/cluster.py release` 发起增量同步。编译、测试、打包和浏览器验收在 K8s 执行，禁止工作区直接运行 pnpm。上游可选模块见[源码说明](../../upstream/gowind-1.11.0/README.md)。
+
+## 登录页与供货演练
+
+[登录页](src/pages/ontology/Login.tsx)的左侧演练改编自 [ECN-101](../../../docs/plm/ECN-101.md)。从电机供货、样机与量产证据到风筒装配，三站只读合成资料，不访问企业接口。桌面可滚动或点击导航，手机展示仓库缩略场景。开启减少动态效果时直接切换。右侧始终可登录，不要求看完演练。
+
+[场景实现](src/pages/ontology/supply/)参考 [scroll-world](https://github.com/oso95/scroll-world) 的连续镜头、进度缓动与分段导航，保留 [MIT 许可](src/pages/ontology/supply/scroll-world.LICENSE)。相机在三维坐标系内移动，Canvas 绘制正交投影。未调用第三方视频服务。场景没有运行时媒体下载。品牌标志为熊猫与三节点图形，侧栏、登录页、站点图标和开发者下载共用同一份 SVG。
+
+## 开发者示例
+
+平台管理员从「开发者」打开以下页面。交互示例只保留在组件内存中，切换页面会清除数据，不调用业务写接口。
+
+| 入口 | 用法 |
+| --- | --- |
+| [页面模板](src/pages/developer/Templates.tsx) | 列表、左树右表、主从详情、分步表单及布局规范。前三项共用 [供货清单](src/pages/developer/SupplyList.tsx)，可查询、按日期筛选、翻页、修改和批量删除。勾选跨页保留，改变筛选后清空 |
+| [组件规范](src/pages/developer/Components.tsx) | 表单与按钮、选择与标签、日期与输入、工具栏分页及抽屉、反馈与状态。搜索物料编码后看摘要，增删部门和标签观察同步结果 |
+| [Markdown 编辑器](src/pages/developer/Markdown.tsx) | 短备注用轻量模式，会议纪要、供货复核等长文用分栏模式。用工具栏给选区加格式，预览支持表格和任务清单。忽略 HTML 和外部图片，不打开外链。离开前复制源码或下载 UTF-8 文件 |
+| [图标与标志](src/pages/developer/Icons.tsx) | 检索菜单与按钮图标，复制名称，下载品牌 SVG |
+
+演示用例包括不选物料直接批量删除时的警告、重复物料编码的校验、提交成功反馈、取消或确认删除、无匹配结果、加载失败和重试。模板页的日期范围包含首尾两天。

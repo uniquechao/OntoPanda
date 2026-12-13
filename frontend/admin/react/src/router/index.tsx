@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, RouterProvider, useBlocker, useNavigate, useOutletContext } from 'react-router-dom';
 import { Modal, Result, Spin } from 'antd';
 import {
@@ -19,6 +19,8 @@ import Modeling from '@/pages/ontology/Modeling';
 import { request } from '@/pages/ontology/api';
 import { expireSession } from '@/stores/session';
 
+const Markdown = lazy(() => import('@/pages/developer/Markdown'));
+
 function BusinessPage({ page, title }: { page: string; title: string }) {
   const token = useAuthStore(state => state.accessToken) ?? '';
   const navigate = useNavigate();
@@ -26,6 +28,7 @@ function BusinessPage({ page, title }: { page: string; title: string }) {
   const blocker = useBlocker(dirty);
   if (page === 'templates') return <Templates />;
   if (page === 'components') return <Components />;
+  if (page === 'markdown') return <Suspense fallback={<Spin />}><Markdown /></Suspense>;
   if (page === 'icons') return <Icons />;
   if (page === 'studio') return <>
     <Modeling token={token} dirty={dirty} setDirty={setDirty} />
@@ -91,6 +94,7 @@ export function AppRouter() {
           { index: true, meta: { hideInMenu: true, hideInTab: true }, element: <Navigate to="/developer/templates" replace /> },
           entry(['/developer/templates', 'templates', '页面模板', 'lucide:panels-top-left'], platform),
           entry(['/developer/components', 'components', '组件规范', 'lucide:component'], platform),
+          entry(['/developer/markdown', 'markdown', 'Markdown 编辑器', 'lucide:file-pen-line'], platform),
           entry(['/developer/icons', 'icons', '图标与标志', 'lucide:shapes'], platform),
         ] },
         { path: '*', meta: { hideInMenu: true, hideInTab: true }, element: <Result status="404" title="页面不存在" /> },

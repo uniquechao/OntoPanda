@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Button, Card, Descriptions, Drawer, Flex, Table, Tag, Typography } from 'antd';
+import { Button, Card, Descriptions, Drawer, Flex, Table, Tag, Tabs, Typography } from 'antd';
 import ListPanel from '@/components/ListPanel';
+
+import SupplyList from './SupplyList';
+import StepForm from './StepForm';
 
 const templates = [
   { id: 'Directory', name: '列表与详情', layout: '查询工具栏、表格、详情抽屉', component: 'ListPanel · Table · Drawer',
@@ -13,7 +16,7 @@ const templates = [
     note: '按当前权限读取数据，标明数据版本。未发布、加载失败和数量为零分别呈现。' },
 ];
 
-export default function Templates() {
+function Guide() {
   const [query, search] = useState('');
   const [selected, choose] = useState<typeof templates[number]>();
   const rows = templates.filter(row => (row.name + row.id).toLowerCase().includes(query.trim().toLowerCase()));
@@ -44,4 +47,14 @@ export default function Templates() {
       </Flex>}
     </Drawer>
   </Flex>;
+}
+
+export default function Templates() {
+  return <Tabs destroyOnHidden tabBarExtraContent={<Typography.Text type="secondary">演示数据</Typography.Text>} items={[
+    { key: 'list', label: '列表页', children: <SupplyList /> },
+    { key: 'tree', label: '左树右表', children: <SupplyList layout="tree" /> },
+    { key: 'split', label: '主从详情', children: <SupplyList layout="split" /> },
+    { key: 'steps', label: '分步表单', children: <StepForm /> },
+    { key: 'guide', label: '布局规范', children: <Guide /> },
+  ]} />;
 }

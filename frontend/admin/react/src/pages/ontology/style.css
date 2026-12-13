@@ -1,24 +1,5 @@
 * { box-sizing: border-box; }
 body { font-family: Inter,"PingFang SC","Microsoft YaHei",sans-serif; color: #173331; }
-.login { display: grid; grid-template-columns: 50% 50%; height:100dvh; overflow:auto; }
-.login aside { background: radial-gradient(ellipse at 65% 42%,#15554e,transparent 65%),#092f30; color: white; padding: 6vh 6vw; display:flex; flex-direction:column; justify-content:space-between; }
-.brand { display:flex; align-items:center; gap:12px; font-weight:700; font-size:24px; letter-spacing:-.6px; }
-.cover svg { width:100%; max-height:42vh; }
-.cover h1 { font-size:clamp(30px,3vw,54px); letter-spacing:.06em; margin:4vh 0 12px; }
-.cover p { color:#c3e8dd; line-height:1.8; }
-.caption { color:#9bc8bf; font-size:10px; letter-spacing:.16em; }
-.login section { display:grid; place-items:center; padding:32px; }
-.login-form { width:min(100%,386px); }
-.login-form form { margin-top:36px; }
-.login-form button[type=submit] { margin-top:8px; height:46px; }
-@media(max-width:760px){
-  .login { display:block; }
-  .login aside { padding:28px; }
-  .cover svg,.cover p,.caption { display:none; }
-  .cover h1 { font-size:19px; font-weight:400; margin:14px 0 0; }
-  .login section { padding:26px; }
-  .login-form form { margin-top:20px; }
-}
 .selected-instance > td { background:var(--ant-color-primary-bg); }
 .neighbors { position:relative; min-width:375px; background:radial-gradient(#d7e6e4 .8px,transparent .8px) 0 0 / 14px 14px; }
 .neighbors .focus-node { position:absolute; top:50%; transform:translateY(-50%); width:105px; padding:10px; text-align:center; white-space:normal; overflow-wrap:anywhere; max-height:90px; overflow:auto; }

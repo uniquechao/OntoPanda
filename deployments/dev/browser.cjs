@@ -3,6 +3,46 @@ const chromium = require('@sparticuz/chromium');
 const playwright = require('playwright-core');
 const { BASE_URL, ONTOPANDA_ADMIN_PASSWORD } = process.env;
 
+async function checkLoginWorld(page) {
+  const host = page.locator('.supply-world');
+  const canvas = host.locator('canvas');
+  const form = page.locator('.login-form');
+  const candidate = BASE_URL.startsWith('http:');
+  const capture = async name => {
+    if (candidate) await page.screenshot({path:'/evidence/login-' + name + '.png', animations:'disabled'});
+  };
+  const scene = async label => {
+    await host.getByRole('img', {name:label + '微缩场景'}).waitFor();
+    await host.locator('canvas[data-settled="true"]').waitFor();
+    assert(await canvas.evaluate(el => {
+      const ctx = el.getContext('2d');
+      return ctx.getImageData(el.width / 2, el.height / 2, 1, 1).data[3] > 0;
+    }));
+  };
+  await scene('电机供货');
+  assert(await host.locator('img').evaluate(el => el.naturalWidth === 100));
+  const start = await form.boundingBox();
+  await capture('depot');
+  await host.evaluate(el => el.scrollTop = (el.scrollHeight - el.clientHeight) / 2);
+  await scene('质量核验');
+  await capture('inspection');
+  await host.getByText('装配评审').click();
+  await scene('装配评审');
+  await capture('assembly');
+  assert.deepEqual(await form.boundingBox(), start);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await host.getByText('电机供货').click();
+  await scene('电机供货');
+  await page.setViewportSize({width:390,height:844});
+  await host.locator('.supply-nav').waitFor({state:'hidden'});
+  assert(await page.locator('.login').evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert(await form.locator('button[type=submit]').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await capture('mobile');
+  await page.setViewportSize({width:1366,height:848});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  console.log('PASS panda mark, three PLM stations, anchored form, reduced motion and mobile login');
+}
+
 async function checkInstances(page, origin) {
   const dialog = page.getByRole('dialog');
   const button = name => page.getByRole('button', {name});
@@ -120,7 +160,7 @@ async function check() {
     headless: true,
     env: {
       PATH: process.env.PATH, HOME: '/tmp', TMPDIR: '/tmp',
-      FONTCONFIG_PATH: process.env.FONTCONFIG_PATH || '/tmp/fonts',
+      FONTCONFIG_PATH: '/checks', FONTCONFIG_FILE: '/checks/fonts.conf',
       LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH || '/tmp/al2023/lib',
     },
   });
@@ -160,6 +200,7 @@ async function check() {
     assert(await page.evaluate(() => !!crypto.subtle), 'Web Crypto is not available');
     await page.waitForURL('**/auth/login**');
     console.log('PASS root redirected to login');
+    await checkLoginWorld(page);
     await page.getByLabel('账号', {exact:true}).fill('admin');
     await page.getByLabel('密码', {exact:true}).fill(ONTOPANDA_ADMIN_PASSWORD);
     const waitLogin = page.waitForResponse(r => r.url().endsWith('/admin/v1/login'));
@@ -216,7 +257,10 @@ async function check() {
     const initial = await bg();
     await toggle.click();
     await action(theme === '深色主题' ? '浅色主题' : '深色主题').waitFor();
-    await page.waitForFunction(c => getComputedStyle(document.querySelector('.ant-table')).backgroundColor !== c, initial);
+    for (let attempt = 0; attempt < 40 && (await bg()) === initial; attempt++) {
+      await page.waitForTimeout(50);
+    }
+    assert.notEqual(await bg(), initial);
     await toggle.click();
     await action(theme).waitFor();
     await action('偏好设置').click();
@@ -244,6 +288,43 @@ async function check() {
     console.log('PASS tab navigation and browser history');
     await sidebar.getByText('开发者', {exact:true}).click();
     await sidebar.getByText('页面模板', {exact:true}).click();
+    const tab = async name => {
+      console.log('Checking example', name);
+      await workspace.getByRole('tab', {name,exact:true}).click();
+    };
+    const dialog = page.getByRole('dialog');
+    await workspace.getByText('MTR-88', {exact:true}).click();
+    await dialog.getByText('物料详情').waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    await workspace.locator('.ant-pagination-next').click();
+    await workspace.getByText('FAN-89', {exact:true}).waitFor();
+    await workspace.getByText('批量删除').click();
+    await page.getByText('请先选择物料', {exact:true}).waitFor();
+    await workspace.getByText('新增物料').click();
+    await dialog.getByText('保存物料').click();
+    await dialog.getByText('请输入物料编码').waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    await tab('左树右表');
+    await workspace.locator('.ant-tree').getByText('电机', {exact:true}).click();
+    await workspace.getByText('供货清单 · 8 条').waitFor();
+    if (BASE_URL.startsWith('http:')) await workspace.screenshot({path:'/evidence/example-tree.png', animations:'disabled'});
+    await workspace.getByPlaceholder('搜索名称或标识').fill('MTR-93');
+    await workspace.getByText('供货清单 · 1 条').waitFor();
+    const onlyRow = workspace.getByRole('row').filter({hasText:'MTR-93'});
+    await onlyRow.locator('.ant-checkbox-wrapper').first().click();
+    await workspace.getByRole('button', {name:/批量删除.*1/}).click();
+    await dialog.getByText('确认删除').click();
+    await workspace.getByText('没有匹配的物料').waitFor();
+    await tab('主从详情');
+    await workspace.getByRole('button',{name:'FAN-88'}).click();
+    await workspace.locator('.ant-descriptions').getByText('FAN-88').waitFor();
+    await tab('分步表单');
+    await workspace.getByText('下一步').click();
+    await workspace.getByText('请选择到货日期').waitFor();
+    await tab('布局规范');
+    console.log('PASS paginated list, drawer, tree filter, delete confirmation, split details and steps');
     await workspace.getByPlaceholder('搜索名称或标识').fill('Directory');
     await workspace.getByText('列表与详情', {exact:true}).click();
     await page.getByRole('dialog').getByText('src/pages/ontology/Directory.tsx').waitFor();
@@ -255,6 +336,54 @@ async function check() {
     await workspace.getByPlaceholder('例如，物料清单').fill('示例');
     await workspace.getByText('校验示例').click();
     await workspace.getByText('示例校验通过', {exact:true}).waitFor();
+    await tab('选择与标签');
+    await workspace.getByRole('switch', {name:'启用跟踪'}).click();
+    await workspace.getByText('跟踪暂停').waitFor();
+    if (BASE_URL.startsWith('http:')) {
+      await page.locator('.ant-message-notice:visible').first().waitFor({state:'hidden'});
+      await workspace.screenshot({path:'/evidence/example-controls.png', animations:'disabled'});
+    }
+    await workspace.locator('#example-part').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.type('FAN');
+    await page.locator('.ant-select-dropdown:visible .ant-select-item-option-content:visible').filter({hasText:'FAN-88'}).first().click();
+    await workspace.locator('.ant-typography').filter({hasText:'FAN-88'}).first().waitFor();
+    await workspace.locator('#example-teams').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.locator('.ant-select-dropdown:visible .ant-select-item-option-content:visible').filter({hasText:'仓储'}).first().click();
+    await page.keyboard.press('Escape');
+    await workspace.locator('.ant-tag').filter({hasText:'仓储'}).first().waitFor();
+    await tab('日期与输入');
+    await workspace.locator('.ant-picker:visible input').first().click();
+    await page.locator('.ant-picker-dropdown:visible .ant-picker-cell-today').first().click();
+    await tab('反馈与状态');
+    await workspace.getByText('错误提示').click();
+    await workspace.getByText('保存失败，物料编码已存在').waitFor();
+    await workspace.getByText('警告提示').click();
+    await workspace.getByText('供货资质待复核，请先补齐资料').waitFor();
+    await workspace.getByText('成功提示').click();
+    await workspace.getByText('供货记录已保存').waitFor();
+    console.log('PASS searchable select, multiple selection, tags, switch, date picker and feedback');
+    await sidebar.getByText('Markdown 编辑器', {exact:true}).click();
+    const source = workspace.getByLabel('Markdown 源码');
+    await source.waitFor();
+    assert.equal(await workspace.locator('.md-preview [aria-label="已完成"]').count(), 1);
+    assert.equal(await workspace.locator('.md-preview [aria-label="未完成"]').count(), 2);
+    if (BASE_URL.startsWith('http:')) {
+      await page.locator('.ant-message-notice:visible').first().waitFor({state:'hidden'});
+      await workspace.screenshot({path:'/evidence/example-editor.png', animations:'disabled'});
+    }
+    await source.fill('## 供货记录');
+    await workspace.locator('.md-preview h2').filter({hasText:'供货记录'}).waitFor();
+    await workspace.getByText('轻量备注').click();
+    await source.fill('**复核中**');
+    await workspace.getByText('阅读预览').click();
+    await workspace.locator('.md-preview strong').filter({hasText:'复核中'}).waitFor();
+    const saved = page.waitForEvent('download');
+    await workspace.getByText('下载 .md', {exact:true}).click();
+    const download = await saved;
+    assert.equal(require('node:fs').readFileSync(await download.path(), 'utf8'), '**复核中**');
+    console.log('PASS Markdown split preview, compact note, reading and file content');
     await sidebar.getByText('图标与标志', {exact:true}).click();
     await workspace.getByPlaceholder('搜索图标名称').fill('lucide:boxes');
     await workspace.getByText('lucide:boxes', {exact:true}).waitFor();
