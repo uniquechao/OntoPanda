@@ -6,12 +6,15 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/go-kratos/kratos/v2"
 	"github.com/tx7do/go-utils/geoip/geolite"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
 	"github.com/tx7do/go-utils/authorizer"
+	modelpb "go-wind-admin/api/gen/go/modeling/service/v1"
+	"go-wind-admin/application/modeling"
 	"go-wind-admin/app/admin/service/internal/data"
 	"go-wind-admin/app/admin/service/internal/data/channel"
 	"go-wind-admin/app/admin/service/internal/server"
@@ -369,6 +372,14 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		apiAuditLogRepo, loginAuditLogRepo, operationAuditLogRepo, permissionAuditLogRepo, dataAccessAuditLogRepo, policyEvaluationLogRepo,
 		taskService)
 
+	modelStore := modeling.Store{DB: entClient.DB()}
+	if os.Getenv("ONTOPANDA_BOOTSTRAP") == "1" {
+		if err = modelStore.Migrate(ctx.Context()); err != nil {
+			rollback()
+			return nil, nil, fmt.Errorf("migrate modeling catalog: %w", err)
+		}
+	}
+
 	restServer, err := server.NewRestServer(ctx, restMiddlewares, authz, accessTokenChecker,
 		authenticationService, mfaService, loginPolicyService,
 		adminPortalService, taskService,
@@ -412,6 +423,8 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		rollback()
 		return nil, nil, err
 	}
+
+	modelpb.RegisterModelingServiceHTTPServer(restServer, service.ModelingService{Store: modelStore})
 
 	auditLogWriteHandler := server.NewAuditLogWriteHandler(ctx, apiAuditLogRepo, loginAuditLogRepo, operationAuditLogRepo, permissionAuditLogRepo, dataAccessAuditLogRepo, policyEvaluationLogRepo)
 	asynqServer, err := server.NewAsynqServer(ctx, taskService, internalMessageService, notificationService, monitorAlertService, scriptRuntime, aiKnowledgeService, auditDigestService, planQuotaWatermarkService, aaAiAgentService, aiQueryService, auditLogWriteHandler, workflowTimeoutScheduler)

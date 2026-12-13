@@ -8,10 +8,17 @@ async function check() {
   assert.equal(resp.status, 200);
   assert.match(await resp.text(), /OntoPanda/);
   for (const path of ['/admin/v1/model', '/admin/v1/users', '/admin/v1/org-units', '/admin/v1/roles',
-    '/admin/v1/me', '/model.json', '/admin/v1/scripts']) {
+    '/admin/v1/me', '/admin/v1/modeling', '/admin/v1/modeling/snapshot?id=plm', '/model.json', '/admin/v1/scripts']) {
     const r = await fetch(BASE_URL + path);
     console.log('Anonymous', path, r.status);
     assert([401, 403, 404].includes(r.status));
+  }
+  for (const path of ['draft', 'publish']) {
+    const r = await fetch(BASE_URL + '/admin/v1/modeling/' + path, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}',
+    });
+    console.log('Anonymous POST', path, r.status);
+    assert([401, 403].includes(r.status));
   }
   // Keep browser environment isolated from the test account secret.
   const executablePath = await chromium.executablePath();
@@ -34,8 +41,9 @@ async function check() {
       if (path.startsWith('/admin/')) console.log('Browser', path, r.status());
     });
     if (BASE_URL.startsWith('http:')) {
-      const probe = await page.goto('https://onto.panda.chaoa.xyz/healthz', {timeout: 30000});
+      const probe = await page.request.get('https://onto.panda.chaoa.xyz/healthz', {timeout: 30000, maxRedirects: 0});
       assert.equal(probe.status(), 200);
+      assert.equal((await probe.text()).trim(), 'ok');
       console.log('PASS HTTPS certificate and health endpoint');
     }
     let origin = BASE_URL;
@@ -80,6 +88,47 @@ async function check() {
       console.log(path, count, 'rows');
       if (path !== 'org-units') assert(count > 0);
     }
+    const authRequest = page.waitForRequest(r => new URL(r.url()).pathname === '/admin/v1/modeling');
+    await page.getByText('建模中心', {exact:true}).first().click();
+    await page.getByText('PartRevision', {exact: true}).first().waitFor();
+    const authorization = await (await authRequest).headerValue('authorization');
+    assert(authorization);
+    for (const action of ['draft', 'publish']) {
+      const response = await page.request.post(BASE_URL + '/admin/v1/modeling/' + action, {
+        headers: {authorization}, data: {id: 'invalid-id'}, maxRedirects: 0,
+      });
+      assert.equal(response.status(), 400);
+      assert.equal((await response.json()).reason, 'INVALID_MODEL');
+    }
+    console.log('PASS authenticated draft and publish validation');
+    await page.getByRole('button', {name:'新建模型'}).click();
+    await details.getByLabel('模型名称').fill('临时验证');
+    await details.getByLabel('模型标识').fill('Check' + Date.now());
+    await details.getByRole('button', {name:'开始建模'}).click();
+    await page.getByRole('button', {name:'添加对象'}).click();
+    await details.getByLabel('对象名称').fill('项目任务');
+    await details.getByLabel('对象标识').fill('Task');
+    await details.getByRole('button', {name:'添加属性'}).click();
+    await details.getByLabel('属性标识').fill('dueDate');
+    await details.getByRole('button', {name:'应用修改'}).click();
+    await page.getByText('dueDate', {exact:true}).waitFor();
+    await page.getByRole('tab', {name:/^关系/}).click();
+    await page.getByRole('button', {name:'添加关系'}).click();
+    await details.getByLabel('关系名称').fill('依赖任务');
+    await details.getByLabel('关系标识').fill('dependsOn');
+    for (const label of ['起点对象', '终点对象']) {
+      await details.getByLabel(label).focus();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+    }
+    await details.getByRole('button', {name:'应用修改'}).click();
+    await page.getByText('dependsOn', {exact:true}).waitFor();
+    assert(await page.getByRole('button', {name:'保存草稿'}).isEnabled());
+    assert(await page.getByRole('button', {name:'发布版本'}).isDisabled());
+    await page.getByText('本体模型', {exact:true}).first().click();
+    await page.getByRole('button', {name:'丢弃修改'}).click();
+    await page.getByText('PartRevision', {exact:true}).first().waitFor();
+    console.log('PASS studio, unsaved object, field, relation and unsaved-change guard');
     const loggedOut = page.waitForResponse(r => r.url().endsWith('/admin/v1/logout'));
     await page.getByRole('button', {name: /退\s*出/}).click();
     assert.equal((await loggedOut).status(), 200);

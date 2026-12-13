@@ -1,3 +1,4 @@
+import { createModelingServiceClient } from '../../generated/modeling/service/v1';
 import { encryptPasswordEnvelope } from '../../src/utils/crypto';
 
 export type RecordData = {
@@ -10,8 +11,10 @@ export type RecordData = {
 };
 export type Model = {
   version: number;
+  title?: string;
+  status: string;
   types: Record<string, { name: string; fields: Record<string, string> }>;
-  links: Record<string, { from: string; to: string }>;
+  links: Record<string, { name?: string; from: string; to: string }>;
   paths: Record<string, { start: string; steps: { link: string; reverse?: boolean }[] }>;
 };
 export type Credentials = {
@@ -24,8 +27,8 @@ export type Credentials = {
 export class ApiError extends Error {
   readonly status: number;
   readonly reason: string;
-  constructor(status: number, reason: string) {
-    super(status === 403 ? '当前账号没有访问权限' : '请求失败，请稍后再试');
+  constructor(status: number, reason: string, detail?: string) {
+    super(detail || (status === 403 ? '当前账号没有访问权限' : '请求失败，请稍后再试'));
     this.status = status;
     this.reason = reason;
   }
@@ -41,7 +44,8 @@ export async function request<T>(path: string, token = '', init: RequestInit = {
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new ApiError(response.status, error?.reason ?? '');
+    throw new ApiError(response.status, error?.reason ?? '',
+      ['INVALID_MODEL', 'STALE_MODEL'].includes(error?.reason) ? error.message : undefined);
   }
   return response.json();
 }
@@ -62,4 +66,20 @@ export async function signIn(values: Credentials, captchaId: string) {
   const token = result.access_token ?? result.accessToken;
   if (!token) throw new Error('此账号需要额外身份验证');
   return { token, user: await request<RecordData>('me', token) };
+}
+
+export function modelingClient(token: string) {
+  function unsupported(): never {
+    throw new Error('仅支持普通 HTTP 请求');
+  }
+  return createModelingServiceClient({
+    unary(path, method, body) {
+      return request(path.slice('/admin/v1/'.length), token, {
+        method, body, headers: body ? { 'Content-Type': 'application/json' } : {},
+      });
+    },
+    serverStream: unsupported,
+    byteStream: unsupported,
+    duplexStream: unsupported,
+  });
 }

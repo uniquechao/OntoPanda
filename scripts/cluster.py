@@ -111,7 +111,7 @@ def job(kind):
                          {"name": "work", "mountPath": "/work"}],
     }
     volumes = []
-    if RELEASE:
+    if RELEASE or GENERATE:
         for volume, dest, source in [
             ("artifacts", "/output", OUT + "/" + kind),
             ("cache", "/cache", BASE + "/cache/" + kind),
@@ -131,6 +131,26 @@ def job(kind):
         "volumes": volumes + [{"name": "input", "hostPath": {"path": OUT + "/src", "type": "Directory"}},
                     {"name": "work", "emptyDir": {}}],
     }
+    if kind == "go" and not GENERATE:
+        container["command"][-1] = """trap 'touch /work/.finished' EXIT
+            for i in $(seq 1 90); do test ! -e /work/.pgready || break; sleep 1; done
+            test -e /work/.pgready
+            """ + container["command"][-1]
+        pod["containers"].append({
+            "name": "testdb", "image": "postgres:17.12-alpine", "imagePullPolicy": "IfNotPresent",
+            "securityContext": dict(container["securityContext"], runAsUser=70),
+            "volumeMounts": [{"name": "work", "mountPath": "/work"}],
+            "resources": {"requests": {"cpu": "10m", "memory": "32Mi"}, "limits": {"cpu": "1", "memory": "384Mi"}},
+            "command": ["sh", "-ec", """
+                export PGDATA=/tmp/testdb PGHOST=/tmp
+                initdb -A trust -U postgres >/dev/null
+                pg_ctl -w -o '-k /tmp -h 127.0.0.1 -p 5432' start
+                createdb -U postgres ontopanda_test
+                touch /work/.pgready
+                while test ! -e /work/.finished; do sleep 1; done
+                pg_ctl -m fast -w stop
+            """],
+        })
     return {"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": name, "namespace": NS},
             "spec": {"backoffLimit": 0, "activeDeadlineSeconds": 1800, "ttlSecondsAfterFinished": 86400,
                      "template": {"metadata": {"labels": {"ontopanda-run": RUN}}, "spec": pod}}}
@@ -148,7 +168,7 @@ def status(run):
         for kind in go web; do
             job=onto-$kind-{run}
             kubectl -n {NS} get job "$job" -o json > "$kind.status.json"
-            kubectl -n {NS} logs job/"$job" --tail=12 || true
+            kubectl -n {NS} logs job/"$job" -c "$kind" --tail=12 || true
             state=$(kubectl -n {NS} get job "$job" -o jsonpath='{{.status.conditions[?(@.status=="True")].type}}')
             case "$state" in
                 *Complete*) ;;
@@ -160,6 +180,7 @@ def status(run):
     """)
 
 
+GENERATE = sys.argv[1:] == ["generate"]
 PORTAL = sys.argv[1:] == ["portal"]
 RELEASE = PORTAL or sys.argv[1:] == ["release"]
 
@@ -167,11 +188,26 @@ RELEASE = PORTAL or sys.argv[1:] == ["release"]
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "status":
         return status(sys.argv[2])
-    if len(sys.argv) != 1 and not RELEASE:
-        sys.exit("Usage: python3 scripts/cluster.py [portal | release | status RUN_ID]")
+    if len(sys.argv) != 1 and not (RELEASE or GENERATE):
+        sys.exit("Usage: python3 scripts/cluster.py [generate | portal | release | status RUN_ID]")
     os.chdir(Path(__file__).resolve().parents[1])
     print(f"OntoPanda {RUN}", flush=True)
     snapshot()
+    if GENERATE:
+        remote(f"install -d -o 1000 -g 1000 -m 0755 {OUT}/go {BASE}/cache/go")
+        generator = job("go")
+        generator["metadata"]["name"] = "onto-generate-" + RUN
+        pod = generator["spec"]["template"]["spec"]
+        pod["containers"][0]["command"][-1] = "cp -R /src/. /work/; cd /work; sh scripts/generate-model.sh"
+        pod["initContainers"] = [{
+            "name": "buf", "image": IMAGES["web"], "imagePullPolicy": "IfNotPresent",
+            "command": ["sh", "-ec", "export HOME=/work; npm install --prefix /work/cli --no-fund --no-audit @bufbuild/buf-linux-x64@1.50.0; cp /work/cli/node_modules/@bufbuild/buf-linux-x64/bin/buf /work/buf; chmod +x /work/buf; /work/buf --version"],
+            "volumeMounts": [{"name": "work", "mountPath": "/work"}],
+            "resources": {"requests": {"cpu": "10m", "memory": "32Mi"}, "limits": {"cpu": "1", "memory": "512Mi"}},
+            "securityContext": pod["containers"][0]["securityContext"],
+        }]
+        remote(f"cd {OUT}; cat > jobs.json; kubectl -n {NS} create -f jobs.json", json.dumps(generator).encode())
+        return
     if RELEASE:
         remote(f"""
             cd {OUT}/src

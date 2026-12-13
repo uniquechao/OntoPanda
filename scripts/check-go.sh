@@ -9,6 +9,8 @@ if [ -n "${RELEASE:-}" ]; then
 fi
 go version
 go test -v ./core/... ./domains/...
+ONTO_TEST_PG=1 go test -count=1 -v ./application/modeling
+ONTO_TEST_PG=1 go test -count=1 -v ./app/admin/service/internal/service -run "^TestModel(EditorScope|HTTPWorkflow)$"
 go test ./pkg/passwordcrypto
 go build -o /work/admin ./app/admin/service/cmd/server
 result=0

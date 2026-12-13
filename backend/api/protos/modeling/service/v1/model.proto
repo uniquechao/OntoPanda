@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package modeling.service.v1;
+option go_package = "go-wind-admin/api/gen/go/modeling/service/v1;modelpb";
+import "google/api/annotations.proto";
+
+service ModelingService {
+  rpc ListModels (ListModelsRequest) returns (ModelList) {
+    option (google.api.http) = { get: "/admin/v1/modeling" };
+  }
+  rpc ReadModel (ReadModelRequest) returns (ModelSnapshot) {
+    option (google.api.http) = { get: "/admin/v1/modeling/snapshot" };
+  }
+  rpc SaveDraft (SaveDraftRequest) returns (ModelSnapshot) {
+    option (google.api.http) = { post: "/admin/v1/modeling/draft" body: "*" };
+  }
+  rpc Publish (PublishRequest) returns (ModelSnapshot) {
+    option (google.api.http) = { post: "/admin/v1/modeling/publish" body: "*" };
+  }
+  rpc Current (ListModelsRequest) returns (ModelSnapshot) {
+    option (google.api.http) = { get: "/admin/v1/model" };
+  }
+}
+
+message ListModelsRequest {}
+message ReadModelRequest {
+  string id = 1;
+  // Zero selects the working draft.
+  int32 version = 2;
+}
+message ModelInfo {
+  string id = 1;
+  string title = 2;
+  int32 revision = 3;
+  int32 published = 4;
+  bool dirty = 5;
+}
+message ModelList { repeated ModelInfo items = 1; }
+message Version {
+  int32 number = 1;
+  string note = 2;
+  string author = 3;
+  string time = 4;
+  string digest = 5;
+}
+message ModelSnapshot {
+  ModelInfo info = 1;
+  // Versioned ontology-agent/0.1 JSON including preserved domain extensions.
+  string document = 2;
+  repeated Version history = 3;
+}
+message SaveDraftRequest {
+  string id = 1;
+  string title = 2;
+  int32 revision = 3;
+  // Editable graph only, never client-supplied rules or actions.
+  repeated ObjectType types = 4;
+  repeated Link links = 5;
+}
+message ObjectType {
+  string key = 1;
+  string name = 2;
+  repeated Attribute fields = 3;
+}
+message Attribute {
+  string key = 1;
+  string kind = 2;
+  bool optional = 3;
+}
+message Link {
+  string key = 1;
+  string name = 2;
+  string source = 3;
+  string target = 4;
+}
+message PublishRequest {
+  string id = 1;
+  int32 revision = 2;
+  string note = 3;
+}

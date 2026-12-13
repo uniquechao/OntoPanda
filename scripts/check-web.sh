@@ -17,7 +17,6 @@ if [ "${WEB_TARGET:-admin}" = portal ]; then
     pnpm run typecheck:portal
     pnpm run build:portal
     cp -R portal/dist /output/web
-    cp ../../../backend/domains/plm/production-change.model.json /output/web/model.json
     exit 0
 fi
 # Keep each check visible and return failure if any check fails.

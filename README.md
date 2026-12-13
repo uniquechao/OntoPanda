@@ -8,7 +8,7 @@
 
 **当前阶段**　已接入 GoWind Admin 1.11.0 和 PLM 工程变更模型。当前可以校验模型中的对象字段、关系端点、路径方向和过滤字段，查询路径的终点类型。管理端尚未完成集群验收，实际数据遍历、量产评审和 Agent 调度尚未实现。
 
-**开发测试入口**　[onto.panda.chaoa.xyz](https://onto.panda.chaoa.xyz/) 已通往 Kubernetes 的 `ontology-agent-dev` 命名空间。已上线[只读本体工作台](frontend/admin/react/portal/)，支持账号登录、模型搜索、属性与关系浏览、用户、组织和角色查询。平台管理员账号为 `admin`，租户留空。初始凭据由授权运维人员从集群 Secret 获取。[登录与发布说明](deployments/dev/README.md) · [部署清单与运维说明](deployments/README.md)
+**开发测试入口**　[onto.panda.chaoa.xyz](https://onto.panda.chaoa.xyz/) 已通往 Kubernetes 的 `ontology-agent-dev` 命名空间。已上线[本体工作台](frontend/admin/react/portal/)，支持账号登录、模型搜索、属性与关系浏览、用户、组织和角色查询。平台管理员可在[建模中心](docs/modeling.md)维护对象类型、属性和关系，保存草稿、发布并查阅版本。平台管理员账号为 `admin`，租户留空。初始凭据由授权运维人员从集群 Secret 获取。[登录与发布说明](deployments/dev/README.md) · [部署清单与运维说明](deployments/README.md)
 
 ## 基础工程
 

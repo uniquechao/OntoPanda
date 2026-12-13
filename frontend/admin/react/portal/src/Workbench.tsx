@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Drawer, Form, Input, List, Menu, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Drawer, Form, Input, List, Menu, Modal, Space, Table, Tag, Typography } from 'antd';
 import { ApartmentOutlined, AppstoreOutlined, ClusterOutlined, LogoutOutlined, ReloadOutlined, SafetyCertificateOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
-import { ApiError, request, signIn } from './api';
+import Modeling from './Modeling';
+import { ApiError, modelingClient, request, signIn } from './api';
 import type { Credentials, Model, RecordData } from './api';
 
 type Session = Awaited<ReturnType<typeof signIn>>;
@@ -73,12 +74,25 @@ function Login({ onLogin }: { onLogin: (s: Session) => void }) {
 
 const pages = [
   { key: 'model', label: '本体模型', icon: <AppstoreOutlined /> },
+  { key: 'studio', label: '建模中心', icon: <ClusterOutlined /> },
   { key: 'users', label: '用户', icon: <TeamOutlined /> },
   { key: 'org-units', label: '组织', icon: <ApartmentOutlined /> },
   { key: 'roles', label: '角色', icon: <SafetyCertificateOutlined /> },
 ];
 
 function Workspace({ session, exit }: { session: Session; exit: () => void }) {
+  const [modal, context] = Modal.useModal();
+  const [dirty, setDirty] = useState(false);
+  function leave(action: () => void) {
+    if (!dirty) return action();
+    modal.confirm({
+      title: '丢弃未保存的修改？', okText: '丢弃修改', cancelText: '继续编辑',
+      onOk: () => {
+        setDirty(false);
+        action();
+      },
+    });
+  }
   const [page, setPage] = useState('model');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
@@ -87,8 +101,10 @@ function Workspace({ session, exit }: { session: Session; exit: () => void }) {
   useEffect(() => {
     let active = true;
     async function load() {
+      if (page === 'studio') return;
       if (page === 'model') {
-        const model = await request<Model>('model', session.token);
+        const snapshot = await modelingClient(session.token).Current({});
+        const model = JSON.parse(snapshot.document ?? '') as Model;
         const rows = Object.entries(model.types).map(([id, data]) => ({ id, name: data.name }));
         if (active) setResult({ model, rows });
       } else {
@@ -116,20 +132,21 @@ function Workspace({ session, exit }: { session: Session; exit: () => void }) {
   const title = pages.find(item => item.key === page)?.label;
   const rows = result.rows?.filter(r => [r.name, r.username, r.realname, r.id, r.code].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const links = Object.entries(model?.links ?? {}).filter(([, l]) => l.from === selected || l.to === selected);
-  return <div className="work">
+  return <div className="work">{context}
     <header><Brand /><Space>{session.user.realname ?? session.user.username}
-      <Button type="text" icon={<LogoutOutlined />} onClick={async () => {
+      <Button type="text" icon={<LogoutOutlined />} onClick={() => leave(async () => {
         try {
           await request('logout', session.token, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         } finally {
           exit();
         }
-      }}>退出</Button>
+      })}>退出</Button>
     </Space></header>
-    <Menu mode="horizontal" selectedKeys={[page]} items={pages} onClick={({ key }) => open(key)} />
+    <Menu mode="horizontal" selectedKeys={[page]} items={pages} onClick={({ key }) => key !== page && leave(() => open(key))} />
     <main>
       <Typography.Title level={2}>{title}</Typography.Title>
-      <Card title={model ? <Space wrap>PLM 工程变更<Tag color="cyan">版本 {model.version}</Tag><Tag>草案</Tag></Space> : title}>
+      {page === 'studio' ? <Modeling token={session.token} dirty={dirty} setDirty={setDirty} /> :
+      <Card title={model ? <Space wrap>{model.title ?? 'PLM 工程变更'}<Tag color="cyan">版本 {model.version}</Tag><Tag>{model.status === 'published' ? '已发布' : '内置示例'}</Tag></Space> : title}>
         <Space wrap style={{ marginBottom: 20 }}>
           <Input prefix={<SearchOutlined />} placeholder="搜索名称或标识" allowClear value={query} onChange={e => setQuery(e.target.value)} />
           <Button icon={<ReloadOutlined />} onClick={() => open(page)}>刷新</Button>
@@ -146,7 +163,7 @@ function Workspace({ session, exit }: { session: Session; exit: () => void }) {
               { title: '账号或编码', render: (_, row) => row.username ?? row.code ?? '—' },
               { title: '状态', dataIndex: 'status', render: status => <Tag>{status ?? '—'}</Tag> },
             ]} />}
-      </Card>
+      </Card>}
       <Drawer title={model?.types[selected]?.name} open={Boolean(selected)} onClose={() => setSelected('')}>
         <Typography.Title level={5}>属性</Typography.Title>
         <List dataSource={Object.entries(model?.types[selected]?.fields ?? {})} renderItem={([k,v]) =>

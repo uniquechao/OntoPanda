@@ -14,3 +14,6 @@ var productionChange []byte
 func ProductionChange() (*ontology.Catalog, error) {
 	return ontology.LoadGraph(productionChange)
 }
+
+// Draft returns an independent copy of the bundled PLM definitions.
+func Draft() []byte { return append([]byte(nil), productionChange...) }
