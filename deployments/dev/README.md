@@ -35,6 +35,13 @@ python3 deployments/dev/release.py promote
 
 集群内的 `onto-bootstrap` Secret 保存首次管理员的初始凭据，仅供初始化和受控验收任务使用。账号为 `admin`，平台账号不填租户。仅向有权限的运维人员提供凭据，不写入仓库、截图或日志。修改管理员密码后，归档或替换初始化凭据，并为自动验收配置独立测试账号。
 
+有权限的运维人员可在 k8s-master 的私密终端查收初始口令。请勿在共享终端、录屏或自动归档日志的会话中执行。
+
+```bash
+kubectl -n ontology-agent-dev get secret onto-bootstrap -o jsonpath='{.data.ONTOPANDA_ADMIN_PASSWORD}' | base64 --decode
+printf '\n'
+```
+
 PostgreSQL、Redis 和 MinIO 各自使用独立 PVC 与 Secret。开发环境使用 local-path，节点磁盘仍存在单点风险。重建前备份数据库和数据卷。已部署系统不可删除和重建 `onto-runtime` 或存储 Secret 来轮换密钥。pgvector 向量检索尚未启用。
 
 恢复静态维护页前确认原 `onto-entry` Deployment 处于 Ready。使用以下命令恢复，该操作不回退数据库。

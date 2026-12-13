@@ -2,7 +2,9 @@
 
 每轮开发验证必须遵循[开发测试流程](../docs/development.md)，先同步，后集群编译测试、部署和完整验收。本文的网关排查命令仅用于运维诊断。
 
-2026-12-13 已从集群主机和网关访问 [onto.panda.chaoa.xyz](https://onto.panda.chaoa.xyz/)，HTTP 301 转 HTTPS，证书验证通过，首页 HTTP 200。当前只对外提供独立的入口页和 /healthz。业务 API、GoWind 登录及 Agent 均未对外发布。
+2026-12-13 已从集群主机和网关访问 [onto.panda.chaoa.xyz](https://onto.panda.chaoa.xyz/)，HTTP 301 转 HTTPS，证书验证通过，首页 HTTP 200。当前公网根路径直接进入 [OntoPanda 工作台](https://onto.panda.chaoa.xyz/)。入口已开放 GoWind 登录、受保护的 PLM 草案及只读目录，完整管理后台、Agent 执行和业务写入尚未开放。
+
+2026-12-13 发布记录对应提交 `ef91f58` 和运行 `20261213-111028-9fa5c6`。镜像摘要为 `sha256:dcb536d0a544a50fa5e3d9f65eea93c54dbb0d2059b1777fb1e77eb59c1e8403`。Go、工作台、镜像、迁移、候选和公网六个 Job 均通过。公网访问受保护接口时未登录返回 401，登录、资料、模型、用户、角色、组织、退出返回 200。核对数据为 1 个用户、2 个角色，组织目录为空。详见[操作手册](dev/README.md)，验收记录保存于集群主机的 `/workspace/ontology-agent-dev/runs/20261213-111028-9fa5c6/acceptance.txt`。
 
 ## 长期连接约定
 
@@ -19,10 +21,10 @@ https://onto.panda.chaoa.xyz
   → 127.0.0.1:15082 / onto-tunnel.service
   → SSH 到 k8s-master
   → 10.96.3.195:80 / ontology-agent-dev / onto-entry
-  → 入口 Pod :8080
+  → 当前工作台 Pod :8080 → 本 Pod 内 GoWind API :7788
 ```
 
-[命名空间](dev/namespace.yaml) 已创建。[站点资源](dev/entry.yaml) 含 ClusterIP Service、ConfigMap 和 Deployment。入口服务没有新开公网 NodePort。当前副本数为 1，采用 Recreate 方式更新，替换时会有短暂中断。更新网页后等待 ConfigMap 挂载刷新，修改 Nginx 配置后需重新加载或重启部署。
+[命名空间](dev/namespace.yaml) 已创建。[初始维护页资源](dev/entry.yaml) 含 ClusterIP Service、ConfigMap 和 Deployment。重新应用该文件会将入口切回维护页。入口服务没有新开公网 NodePort。当前副本数为 1，采用 Recreate 方式更新，替换时会有短暂中断。更新网页后等待 ConfigMap 挂载刷新，修改 Nginx 配置后需重新加载或重启部署。
 
 [工具链检查](dev/toolchain-check.yaml) 使用临时 Job，串行确认了 Go 1.26.11、Node.js 24.22.3 可在集群运行。检查任务已清理，这次没有编译应用。重新执行前先检查资源余量。
 
