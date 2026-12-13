@@ -6,11 +6,12 @@ OntoPanda 已进入初始工程开发阶段。先读 [企业本体中台](enterp
 
 - [x] 确立[每轮增量同步、集群内编译测试、部署和完整验收流程](development.md)。
 - [x] 实现 [rsync 增量同步、快照隔离和 K8s 检查任务](../scripts/cluster.py)。
-- [ ] 完成前后端全量检查、镜像发布、部署和验收记录的自动化。
+- [x] 部署 PostgreSQL、Redis、MinIO，建立独立的只读本体工作台和按摘要发布流程。
+- [ ] 完成完整管理后台的前后端全量检查、镜像发布、部署和验收记录的自动化。
 - [x] 引入 [GoWind Admin 1.11.0 后端与 React 管理端](gowind.md)，保留许可证，启用 Casbin 配置。
-- [x] 创建 `ontology-agent-dev`，在集群验证 Go 和 Node.js 镜像，接通 [HTTPS 开发入口](../deployments/README.md)，当前仅托管状态页。
+- [x] 创建 `ontology-agent-dev`，在集群验证 Go 和 Node.js 镜像，接通 [HTTPS 开发入口](../deployments/README.md)，保留状态页用于回退。
 - [ ] 在每次调度前核对节点余量。2026-12-13 停止 octo 后 CPU requests 为 19.8/20 核，构建及部署仍需按当时可调度资源安排。
-- [ ] 准备 PostgreSQL 迁移和管理员初始化 Job，明确首个管理员、菜单、API 与权限策略的初始化顺序。
+- [x] 准备 PostgreSQL 迁移和管理员初始化 Job，明确首个管理员、菜单、API 与权限策略的初始化顺序。
 
 - [ ] 按[管理后台选型验收](frameworks.md)验证 GoWind Admin 的 React 端、PostgreSQL 迁移、用户、组织与角色授权。以影响查询为首个业务权限点。
 - [ ] 复用 GoWind 管理服务入口，为沙盒调度增加独立调度器，分别配置 Kubernetes 服务账号和权限。

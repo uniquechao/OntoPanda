@@ -18,6 +18,8 @@ import (
 
 	"github.com/tx7do/go-crud/viewer"
 	"github.com/tx7do/go-utils/trans"
+	authzEngine "github.com/tx7do/kratos-authz/engine"
+	"github.com/tx7do/kratos-authz/engine/casbin"
 	authzMw "github.com/tx7do/kratos-authz/middleware"
 
 	"go.opentelemetry.io/otel/trace"
@@ -181,6 +183,42 @@ func TestProcessAuthzContext(t *testing.T) {
 	require.Equal(t, []string{"r1", "r2"}, *claims.Subjects)
 	require.Equal(t, "ANY", string(*claims.Action))
 	require.Equal(t, "/op.Name/Method", string(*claims.Resource))
+}
+
+func TestCasbinTenantDomain(t *testing.T) {
+	ctx := context.Background()
+	engine, err := casbin.NewEngine(ctx)
+	require.NoError(t, err)
+	require.NoError(t, engine.SetPolicies(ctx, authzEngine.PolicyMap{
+		"projects": authzEngine.MakeProjects(),
+		"policies": []casbin.PolicyRule{
+			{PType: "p", V0: "platform:admin", V1: "/admin/v1/me", V2: "GET", V3: "0"},
+			{PType: "p", V0: "reader", V1: "/admin/v1/me", V2: "GET", V3: "23"},
+		},
+	}, nil))
+	for _, tc := range []struct {
+		role   string
+		tenant int64
+		want   bool
+	}{
+		{"platform:admin", 0, true},
+		{"reader", 23, true},
+		{"reader", 42, false},
+		{"reader", 0, false},
+		{"platform:admin", 23, false},
+	} {
+		payload := &authenticationV1.UserTokenPayload{
+			UserId: 7, TenantId: trans.Ptr(tc.tenant), Roles: []string{tc.role},
+		}
+		req, err := processAuthz(ctx, &fakeTransporter{op: "/admin/v1/me"}, payload)
+		require.NoError(t, err)
+		claims, ok := authzMw.FromContext(req)
+		require.True(t, ok)
+		require.NotNil(t, claims.Project)
+		allowed, err := engine.IsAuthorized(req, authzEngine.Subject(tc.role), "GET", *claims.Resource, *claims.Project)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, allowed, "role=%s tenant=%d", tc.role, tc.tenant)
+	}
 }
 
 // --- 基准：认证链路热路径 ---

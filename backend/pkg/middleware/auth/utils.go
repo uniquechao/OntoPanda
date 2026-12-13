@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"reflect"
+	"strconv"
 
 	"github.com/go-kratos/kratos/v2/transport"
 	"github.com/go-kratos/kratos/v2/transport/http"
@@ -33,7 +34,10 @@ func processAuthz(
 	//	path, action, tokenPayload.GetRoles(), tokenPayload.UserId,
 	//)
 
+	// Match AuthorizerProvider's decimal tenant domain. The platform domain is "0".
+	// Use the authenticated context only, never a URL parameter or an arbitrary header.
 	authzClaims := authzEngine.AuthClaims{
+		Project:  trans.Ptr(authzEngine.Project(strconv.FormatInt(tokenPayload.GetTenantId(), 10))),
 		Subjects: trans.Ptr(tokenPayload.GetRoles()),
 		Action:   trans.Ptr(action),
 		Resource: trans.Ptr(path),

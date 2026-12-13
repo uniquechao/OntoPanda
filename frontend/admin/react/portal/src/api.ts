@@ -1,0 +1,65 @@
+import { encryptPasswordEnvelope } from '../../src/utils/crypto';
+
+export type RecordData = {
+  id: string;
+  code?: string;
+  name?: string;
+  realname?: string;
+  username?: string;
+  status?: string;
+};
+export type Model = {
+  version: number;
+  types: Record<string, { name: string; fields: Record<string, string> }>;
+  links: Record<string, { from: string; to: string }>;
+  paths: Record<string, { start: string; steps: { link: string; reverse?: boolean }[] }>;
+};
+export type Credentials = {
+  username: string;
+  password: string;
+  tenant_code?: string;
+  captcha?: string;
+};
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly reason: string;
+  constructor(status: number, reason: string) {
+    super(status === 403 ? '当前账号没有访问权限' : '请求失败，请稍后再试');
+    this.status = status;
+    this.reason = reason;
+  }
+}
+
+export async function request<T>(path: string, token = '', init: RequestInit = {}): Promise<T> {
+  const response = await fetch('/admin/v1/' + path, {
+    ...init,
+    headers: {
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...init.headers,
+    },
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, error?.reason ?? '');
+  }
+  return response.json();
+}
+
+export async function signIn(values: Credentials, captchaId: string) {
+  const password = await encryptPasswordEnvelope(values.password);
+  const result = await request<{ access_token?: string; accessToken?: string }>('login', '', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(captchaId ? { 'X-Captcha-Id': captchaId, 'X-Captcha-Value': values.captcha ?? '' } : {}),
+    },
+    body: JSON.stringify({
+      grant_type: 'password', username: values.username.trim(),
+      tenant_code: values.tenant_code?.trim(), password, client_type: 'admin',
+    }),
+  });
+  const token = result.access_token ?? result.accessToken;
+  if (!token) throw new Error('此账号需要额外身份验证');
+  return { token, user: await request<RecordData>('me', token) };
+}

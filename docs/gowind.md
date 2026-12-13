@@ -26,11 +26,11 @@
 
 ## Kubernetes 接入约定
 
-以下是集群任务的输入，当前未执行。工作区服务器只编辑源码。集群开发环境需提供 PostgreSQL、Redis 和 S3 兼容对象存储，按环境分配凭证。
+当前可部署的工作台使用[专用发布流程](../deployments/dev/README.md)。以下是后续完整管理后台的部署约定。工作区服务器只编辑源码。集群开发环境需提供 PostgreSQL、Redis 和 S3 兼容对象存储，按环境分配凭证。
 
 1. 在构建任务中以 `backend/` 为上下文使用 [Dockerfile](../backend/Dockerfile)，Go 版本见 [go.mod](../backend/go.mod)。以 `frontend/admin/react/` 为上下文使用 [前端 Dockerfile](../frontend/admin/react/scripts/deploy/Dockerfile)，传入登录信封的 SPKI 公钥 `VITE_PASSWORD_RSA_PUB`。前端构建参数只能放公开信息。当前公钥在构建时注入，若各环境使用不同公钥，需要按环境构建前端或先实现运行时公钥配置。
 2. 以配置样例为基础，在集群中完整挂载 `/app/configs`。通过 Secret 提供 PostgreSQL DSN、Redis 认证、Asynq URI 与对象存储凭证，配置实际服务域名。JWT 签名密钥对用 `GWA_AUTH_JWT_PRIVATE_KEY` 和 `GWA_AUTH_JWT_PUBLIC_KEY` 注入。另用 `GOWIND_PASSWORD_RSA_PRIVATE_KEY` 注入匹配前端的独立登录私钥，`GOWIND_CRYPTO_KEY` 用于业务加密。
-3. 默认关闭 API 自动迁移。新库需要先完成受控建表和首个管理员、角色及 API 授权初始化，集群迁移 Job 和初始化流程尚待实现。禁止直接导入上游演示帐号。
+3. 默认关闭 API 自动迁移。新库需要先完成受控建表和首个管理员、角色及 API 授权初始化，由专用迁移 Job 开启 ONTOPANDA_BOOTSTRAP 并注入首次管理员初始密码。禁止直接导入上游演示帐号。
 4. 镜像入口为 `/app/bin/server -c /app/configs`。同域 Ingress 将 `/admin/` 转至后端 7788，`/events` 转至 SSE 7789 并关闭响应缓冲，其余转至前端 8080。应用使用 HTTPS。
 5. 集群验收包括 Go 编译和测试、React 依赖锁定安装、类型检查和构建、数据库迁移、登录、新增部门和用户、角色授权与撤权、跨租户及同租户跨项目拒绝访问。新业务接口再按 [首个联调任务](frameworks.md) 验收。
 

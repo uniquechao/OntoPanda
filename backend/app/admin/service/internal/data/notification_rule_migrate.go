@@ -128,6 +128,16 @@ func dropLegacyRuleEventTypeIndex(ctx context.Context, db *sql.DB, dialectName s
 // WEBHOOK 订阅的受众是"引用渠道行ID"（地址现读渠道行）——迁移把引用渠道行的
 // webhook 四参数复制进规则行（参数跟着规则走，渠道行同名列已废弃）。
 func migrateSubscriptionRowsToRules(ctx context.Context, db *sql.DB, dialectName string) error {
+	// A fresh PostgreSQL installation has no legacy subscription table.
+	if dialectName == "postgres" {
+		var exists bool
+		if err := db.QueryRowContext(ctx, "SELECT to_regclass('sys_notification_subscriptions') IS NOT NULL").Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			return nil
+		}
+	}
 	rows, err := db.QueryContext(ctx, `
 		SELECT s.tenant_id, s.event_type, s.channel, s.user_ids, s.emails, s.channel_id,
 		       s.is_enabled, s.remark, c.webhook_url, c.webhook_secret, c.webhook_sign_style, c.webhook_payload_template

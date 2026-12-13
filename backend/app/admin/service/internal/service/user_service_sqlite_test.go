@@ -462,7 +462,7 @@ func TestUserServiceSqlite_CreateGuards(t *testing.T) {
 }
 
 // TestUserServiceSqlite_CreatePlatform 验证平台操作人的创建路径：
-// 未显式给密码时注入默认密码，凭证行经真实 bcrypt 落库（自定义密码同理）；
+// 未显式给密码时拒绝创建，凭证行经真实 bcrypt 落库（自定义密码同理）；
 // 弱密码被复杂度策略拒绝；CreatedBy 注入操作人。
 func TestUserServiceSqlite_CreatePlatform(t *testing.T) {
 	e := newUserServiceForTest(t)
@@ -470,21 +470,17 @@ func TestUserServiceSqlite_CreatePlatform(t *testing.T) {
 	e.registerOperator(9001)
 	platformOp := opCtx(e.ctx, 9001, 0, true)
 
-	// 默认密码路径。
+	// 禁止共享默认密码。
 	_, err := e.svc.Create(platformOp, &identityV1.CreateUserRequest{
 		Data: &identityV1.User{
 			Username: trans.Ptr("usersvc-default-pw"),
 			RoleIds:  []int64{systemRoleID},
 		},
 	})
-	require.NoError(t, err, "默认密码创建应成功")
-	require.Equal(t, 1, e.credentialCount(t), "应恰好落库一条凭证")
-	matched, ferr := e.findCred(t, 0, "usersvc-default-pw", constants.DefaultUserPassword)
-	require.NoError(t, ferr, "默认密码应能通过凭证校验")
-	require.Equal(t, int64(66001), matched, "凭证应绑定桩返回的用户 ID")
-	// 记录的创建请求：CreatedBy 被注入操作人 ID。
-	require.Len(t, e.stub.creates, 1)
-	require.Equal(t, int64(9001), e.stub.creates[0].Data.GetCreatedBy(), "CreatedBy 应注入操作人")
+	require.Error(t, err)
+	require.True(t, adminV1.IsBadRequest(err))
+	require.Empty(t, e.stub.creates)
+	require.Zero(t, e.credentialCount(t))
 
 	// 自定义密码路径。
 	_, err = e.svc.Create(platformOp, &identityV1.CreateUserRequest{
@@ -495,8 +491,10 @@ func TestUserServiceSqlite_CreatePlatform(t *testing.T) {
 		Password: trans.Ptr("CustomP@ss777"),
 	})
 	require.NoError(t, err)
-	require.Equal(t, 2, e.credentialCount(t))
-	matched, ferr = e.findCred(t, 0, "usersvc-custom-pw", "CustomP@ss777")
+	require.Equal(t, 1, e.credentialCount(t))
+	require.Len(t, e.stub.creates, 1)
+	require.Equal(t, int64(9001), e.stub.creates[0].Data.GetCreatedBy())
+	matched, ferr := e.findCred(t, 0, "usersvc-custom-pw", "CustomP@ss777")
 	require.NoError(t, ferr, "自定义密码应能通过凭证校验")
 	require.Equal(t, int64(66001), matched)
 	_, ferr = e.findCred(t, 0, "usersvc-custom-pw", constants.DefaultUserPassword)
@@ -514,12 +512,12 @@ func TestUserServiceSqlite_CreatePlatform(t *testing.T) {
 	require.Error(t, err)
 	require.True(t, adminV1.IsBadRequest(err), "弱密码应被复杂度策略拒绝")
 	require.Contains(t, err.Error(), "password too short", "复杂度拒绝的具体原因应透传（长度不足）")
-	require.Equal(t, 2, e.credentialCount(t), "弱密码不应落库")
+	require.Equal(t, 1, e.credentialCount(t), "弱密码不应落库")
 }
 
 // TestUserServiceSqlite_CreateTenant 验证租户操作人的创建路径：
 // 请求被改写为操作人租户（TenantId 覆盖 + TENANT 类型角色过滤），
-// 凭证行绑定租户并可用默认密码校验。
+// 凭证行绑定租户并可用指定密码校验。
 func TestUserServiceSqlite_CreateTenant(t *testing.T) {
 	e := newUserServiceForTest(t)
 	tenantID := e.seedUserSvcTenant(t, "UserService 创建租户", "USERSVC_TENANT_CREATE")
@@ -528,6 +526,7 @@ func TestUserServiceSqlite_CreateTenant(t *testing.T) {
 	tenantOp := opCtx(e.ctx, 9002, tenantID, false)
 
 	_, err := e.svc.Create(tenantOp, &identityV1.CreateUserRequest{
+		Password: trans.Ptr("TenantS3ed!456"),
 		Data: &identityV1.User{
 			Username: trans.Ptr("usersvc-tenant-created"),
 			RoleIds:  []int64{tenantRoleID},
@@ -538,10 +537,10 @@ func TestUserServiceSqlite_CreateTenant(t *testing.T) {
 	// 记录的创建请求：TenantId 被强制覆盖为操作人租户。
 	require.Len(t, e.stub.creates, 1)
 	require.Equal(t, tenantID, e.stub.creates[0].Data.GetTenantId(), "请求租户应被覆盖为操作人租户")
-	matched, ferr := e.findCred(t, tenantID, "usersvc-tenant-created", constants.DefaultUserPassword)
-	require.NoError(t, ferr, "租户凭证应能以默认密码通过校验")
+	matched, ferr := e.findCred(t, tenantID, "usersvc-tenant-created", "TenantS3ed!456")
+	require.NoError(t, ferr, "租户凭证应能以指定密码通过校验")
 	require.Equal(t, int64(66001), matched)
-	_, ferr = e.findCred(t, 0, "usersvc-tenant-created", constants.DefaultUserPassword)
+	_, ferr = e.findCred(t, 0, "usersvc-tenant-created", "TenantS3ed!456")
 	require.Error(t, ferr, "平台(0)上下文不应命中租户凭证")
 }
 
@@ -769,7 +768,16 @@ func TestUserServiceSqlite_DeleteGuards(t *testing.T) {
 // DefaultUsers 经 userRepo.Create 落创建记录、DefaultUserCredentials 经真实
 // userCredentialRepo 落凭证行（绑定 Create 返回的用户 ID）、DefaultUserRoles
 // 经 AssignUserRole 落角色关联记录（OneToOne 分支）。
+func TestUserServiceSqlite_NoSeedInServer(t *testing.T) {
+	t.Setenv("ONTOPANDA_BOOTSTRAP", "")
+	e := newUserServiceForTest(t)
+	e.svc.init()
+	require.Empty(t, e.stub.creates)
+	require.Zero(t, e.credentialCount(t))
+}
+
 func TestUserServiceSqlite_InitSeedsEmptyDB(t *testing.T) {
+	t.Setenv("ONTOPANDA_BOOTSTRAP", "1")
 	e := newUserServiceForTest(t)
 	require.Equal(t, 0, e.credentialCount(t))
 
@@ -787,6 +795,7 @@ func TestUserServiceSqlite_InitSeedsEmptyDB(t *testing.T) {
 // 用户表非空而凭证表为空（历史半初始化故障特征）时，init 重建默认凭证
 // 并绑定种子内的 UserId。
 func TestUserServiceSqlite_InitReseedsMissingCredentials(t *testing.T) {
+	t.Setenv("ONTOPANDA_BOOTSTRAP", "1")
 	e := newUserServiceForTest(t)
 	e.stub.count = 1 // 用户表非空：跳过 createDefaultUser
 	e.stub.usersByID[1] = &identityV1.User{Id: trans.Ptr(int64(1))}

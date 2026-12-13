@@ -1,6 +1,7 @@
 package constants
 
 import (
+	"crypto/rand"
 	"strconv"
 	"strings"
 	"time"
@@ -21,11 +22,6 @@ import (
 const (
 	// DefaultAdminUserName 系统初始化默认管理员用户名
 	DefaultAdminUserName = "admin"
-
-	// DefaultUserPassword 系统初始化默认密码（管理员与普通用户统一，须满足
-	// 口令复杂度策略（go-utils/password）：≥8位且至少3类字符——种子凭证经 prepareCredential
-	// 入库时会做复杂度校验，不达标会被拒、初始化半途而废，admin 从此无法登录）
-	DefaultUserPassword = "Abcd@1234"
 
 	// PlatformTenantID 平台管理员租户ID
 	PlatformTenantID = int64(0)
@@ -266,12 +262,15 @@ var DefaultUsers = []*identityV1.User{
 		//Id:       trans.Ptr(uint32(1)),
 		TenantId: trans.Ptr(int64(0)),
 		Username: trans.Ptr(DefaultAdminUserName),
-		Realname: trans.Ptr("喵个咪"),
-		Nickname: trans.Ptr("鹳狸猿"),
+		Realname: trans.Ptr("OntoPanda 管理员"),
+		Nickname: trans.Ptr("平台管理员"),
 		Region:   trans.Ptr("中国"),
-		Email:    trans.Ptr("admin@gmail.com"),
+		Email:    trans.Ptr("admin@ontopanda.invalid"),
 	},
 }
+
+// DefaultUserPassword is a per-process placeholder. Only the migration Job supplies the real seed.
+var DefaultUserPassword = "Aa1!" + rand.Text()
 
 // DefaultUserCredentials 系统初始化默认用户凭证数据
 var DefaultUserCredentials = []*authenticationV1.UserCredential{

@@ -12,6 +12,9 @@
     "build:check": "tsc && vite build --mode production",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "lint": "eslint .",
+    "lint:portal": "eslint portal/src src/utils/crypto.ts",
+    "typecheck:portal": "tsc -p portal/tsconfig.json --noEmit",
+    "build:portal": "vite build portal --mode production",
     "test:list-height": "node scripts/check-list-heights.mjs",
     "preview": "vite preview"
   },

@@ -43,6 +43,15 @@ func DedupeSysApisByIdentity(ctx context.Context, db *sql.DB, dialect string) (r
 	if db == nil {
 		return 0, nil
 	}
+	if dialect == "postgres" {
+		var exists bool
+		if err := db.QueryRowContext(ctx, "SELECT to_regclass('sys_apis') IS NOT NULL").Scan(&exists); err != nil {
+			return 0, err
+		}
+		if !exists {
+			return 0, nil
+		}
+	}
 	// NULL/空身份行不是任何端点，不参与去重（GROUP BY 会把 NULL 归成一组，
 	// 直接对全表 NOT IN 会把它们误删）。
 	const q = `DELETE FROM sys_apis

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
@@ -82,6 +83,9 @@ func NewUserService(
 }
 
 func (s *UserService) init() {
+	if os.Getenv("ONTOPANDA_BOOTSTRAP") != "1" {
+		return
+	}
 	ctx := viewer.WithSystemContext(context.Background())
 
 	if count, _ := s.userRepo.Count(ctx, nil); count == 0 {
@@ -497,6 +501,10 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 		return nil, adminV1.ErrorBadRequest("at least one role is required")
 	}
 
+	if len(req.GetPassword()) == 0 {
+		return nil, adminV1.ErrorBadRequest("password is required")
+	}
+
 	req.Data.RoleId = nil
 	req.Data.RoleIds = roleIds
 
@@ -541,11 +549,6 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 	var user *identityV1.User
 	if user, err = s.userRepo.CreateWithTx(ctx, tx, req.Data); err != nil {
 		return nil, err
-	}
-
-	if len(req.GetPassword()) == 0 {
-		// 如果没有设置密码，则设置为默认密码。
-		req.Password = trans.Ptr(constants.DefaultUserPassword)
 	}
 
 	if len(req.GetPassword()) > 0 {

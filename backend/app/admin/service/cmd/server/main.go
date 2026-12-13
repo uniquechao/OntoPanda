@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	_ "time/tzdata"
 
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/transport"
@@ -39,6 +40,7 @@ import (
 
 	appCrypto "github.com/tx7do/go-utils/crypto"
 	"github.com/tx7do/go-utils/netutil"
+	"go-wind-admin/pkg/constants"
 	"go-wind-admin/pkg/passwordcrypto"
 	"go-wind-admin/pkg/serviceid"
 )
@@ -88,10 +90,35 @@ func runApp() error {
 			Version: version,
 		},
 	)
-	return bootstrap.RunApp(ctx, initApp)
+	if os.Getenv("ONTOPANDA_BOOTSTRAP") != "1" {
+		return bootstrap.RunApp(ctx, initApp)
+	}
+
+	// Run the same Ent migrations and seed constructors, without serving traffic.
+	password := os.Getenv("ONTOPANDA_ADMIN_PASSWORD")
+	if len(password) < 24 {
+		return fmt.Errorf("missing administrator bootstrap secret")
+	}
+	constants.DefaultUserCredentials[0].Credential = &password
+	return bootstrap.RunApp(ctx, func(c *bootstrap.Context) (*kratos.App, func(), error) {
+		_, cleanup, err := initApp(c)
+		if err != nil {
+			return nil, nil, err
+		}
+		cleanup()
+		fmt.Println("OntoPanda initialization finished")
+		os.Exit(0)
+		return nil, nil, nil
+	})
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--stage-web" {
+		if err := os.CopyFS("/site", os.DirFS("/app/web")); err != nil {
+			panic(err)
+		}
+		return
+	}
 	if err := runApp(); err != nil {
 		panic(err)
 	}

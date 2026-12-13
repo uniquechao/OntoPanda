@@ -15,7 +15,7 @@ import { fetchTenantBranding } from '@/api/hooks/tenant-branding';
  */
 const CaptchaField: React.FC<{
   value?: string;
-  onChange?: (...event: any[]) => void;
+  onChange?: React.ChangeEventHandler<HTMLInputElement>;
   label?: string;
   placeholder?: string;
   imageEl?: React.ReactNode;
@@ -157,7 +157,8 @@ const Login: React.FC = () => {
       );
 
       message.success(t('loginSuccess'));
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause as { reason?: string; metadata?: { captchaRequired?: boolean }; message?: string };
       // 渐进式验证码：CAPTCHA_REQUIRED 点亮输入与图片；已处于要求态的失败
       // 刷新图片。
       if (
@@ -181,7 +182,10 @@ const Login: React.FC = () => {
    * img object-cover 满高填充无留白（对齐 vue-element 观感）。点击刷新验证码。
    */
   const captchaImageEl = (
-    <div
+    <Button
+      htmlType="button"
+      disabled={captchaLoading}
+      aria-label={t('captchaRefresh')}
       className="flex items-center justify-center overflow-hidden w-[132px] h-11 shrink-0 rounded-lg cursor-pointer border border-solid bg-white light:border-black/10 light:bg-black/[0.03]"
       title={t('captchaRefresh')}
       onClick={() => !captchaLoading && refreshCaptcha()}
@@ -199,7 +203,7 @@ const Login: React.FC = () => {
           {captchaLoading ? '...' : t('captchaRefresh')}
         </span>
       )}
-    </div>
+    </Button>
   );
 
   return (
@@ -344,9 +348,9 @@ const Login: React.FC = () => {
               block
               size="large"
               onClick={() => {
-                startSsoLogin().catch((err: any) => {
+                startSsoLogin().catch((err: unknown) => {
                   console.error('start sso login failed', err);
-                  message.error(err?.message || t('ssoLoginFailed'));
+                  message.error(err instanceof Error ? err.message : t('ssoLoginFailed'));
                 });
               }}
             >

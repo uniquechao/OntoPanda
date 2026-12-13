@@ -3,6 +3,7 @@ package data
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"entgo.io/ent/dialect/sql"
 
@@ -43,7 +44,7 @@ func NewEntClient(ctx *bootstrap.Context) (*entCrud.EntClient[*ent.Client], func
 		}
 
 		// run the auto migration tool
-		if cfg.Data.Database.GetMigrate() {
+		if os.Getenv("ONTOPANDA_BOOTSTRAP") == "1" {
 			// API 授权绑定键迁移 (api_id → (path,method) 快照)：见 api_endpoint_migrate.go。
 			// 预去重必须在 Schema.Create 之前——sys_apis 新唯一键 (path,method) 建索引
 			// 会被旧键形态下的重复行卡死启动；回填摘列在 Schema.Create 之后（列已建、

@@ -110,11 +110,25 @@ def job(kind):
         "volumeMounts": [{"name": "input", "mountPath": "/src", "readOnly": True},
                          {"name": "work", "mountPath": "/work"}],
     }
+    volumes = []
+    if RELEASE:
+        for volume, dest, source in [
+            ("artifacts", "/output", OUT + "/" + kind),
+            ("cache", "/cache", BASE + "/cache/" + kind),
+        ]:
+            container["volumeMounts"].append({"name": volume, "mountPath": dest})
+            volumes.append({"name": volume, "hostPath": {"type": "Directory", "path": source}})
+        container["env"].append({"name": "RELEASE", "value": RUN})
+        if kind == "web":
+            if PORTAL:
+                container["env"].append({"name": "WEB_TARGET", "value": "portal"})
+            container["env"].append({"name": "VITE_PASSWORD_RSA_PUB", "valueFrom": {
+                "configMapKeyRef": {"name": "onto-public", "key": "login"}}})
     pod = {
         "automountServiceAccountToken": False, "restartPolicy": "Never",
         "securityContext": {"runAsUser": 1000, "runAsNonRoot": True, "seccompProfile": {"type": "RuntimeDefault"}},
         "containers": [container],
-        "volumes": [{"name": "input", "hostPath": {"path": OUT + "/src", "type": "Directory"}},
+        "volumes": volumes + [{"name": "input", "hostPath": {"path": OUT + "/src", "type": "Directory"}},
                     {"name": "work", "emptyDir": {}}],
     }
     return {"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": name, "namespace": NS},
@@ -146,14 +160,25 @@ def status(run):
     """)
 
 
+PORTAL = sys.argv[1:] == ["portal"]
+RELEASE = PORTAL or sys.argv[1:] == ["release"]
+
+
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "status":
         return status(sys.argv[2])
-    if len(sys.argv) != 1:
-        sys.exit("Usage: python3 scripts/cluster.py [status RUN_ID]")
+    if len(sys.argv) != 1 and not RELEASE:
+        sys.exit("Usage: python3 scripts/cluster.py [portal | release | status RUN_ID]")
     os.chdir(Path(__file__).resolve().parents[1])
     print(f"OntoPanda {RUN}", flush=True)
     snapshot()
+    if RELEASE:
+        remote(f"""
+            cd {OUT}/src
+            python3 deployments/dev/prepare.py
+            echo {"portal" if PORTAL else "admin"} > {OUT}/target
+            install -d -o 1000 -g 1000 -m 0755 {OUT}/web {OUT}/go {BASE}/cache/web {BASE}/cache/go
+        """)
     jobs = {"apiVersion": "v1", "kind": "List", "items": [job(k) for k in IMAGES]}
     remote(f"cd {OUT}; cat > jobs.json; kubectl -n {NS} create -f jobs.json", json.dumps(jobs).encode())
 
